@@ -78,7 +78,7 @@
                         <label for="current_password" class="brp-outline-label">Current Password</label>
                         <div class="brp-outline-wrap">
                             <input id="current_password" type="password" name="current_password" required
-                                placeholder="••••••••••••" class="brp-outline-input @error('current_password') is-invalid @enderror">
+                                class="brp-outline-input @error('current_password') is-invalid @enderror">
                         </div>
                         @error('current_password')
                         <p class="brp-outline-error">{{ $message }}</p>
@@ -90,7 +90,7 @@
                         <label for="password" class="brp-outline-label">New Password</label>
                         <div class="brp-outline-wrap">
                             <input id="password" type="password" name="password" required autocomplete="new-password"
-                                placeholder="••••••••••••" class="brp-outline-input @error('password') is-invalid @enderror">
+                                class="brp-outline-input @error('password') is-invalid @enderror">
                         </div>
 
                         <!-- Compact Requirement Pills in English -->
@@ -111,7 +111,7 @@
                         <label for="password_confirmation" class="brp-outline-label">Confirm Password</label>
                         <div class="brp-outline-wrap">
                             <input id="password_confirmation" type="password" name="password_confirmation" required autocomplete="new-password"
-                                placeholder="••••••••••••" class="brp-outline-input">
+                                class="brp-outline-input">
                         </div>
                         <div id="match-indicator" class="brp-wave-match" style="display: none;"></div>
                     </div>

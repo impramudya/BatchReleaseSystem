@@ -91,7 +91,7 @@
                     <div class="brp-outline-field">
                         <label for="password" class="brp-outline-label">Password</label>
                         <div class="brp-outline-wrap">
-                            <input id="password" type="password" name="password" class="brp-outline-input @error('password') is-invalid @enderror" placeholder="••••••••••••" required autocomplete="current-password">
+                            <input id="password" type="password" name="password" class="brp-outline-input @error('password') is-invalid @enderror" required autocomplete="current-password">
                             <button type="button" class="brp-outline-toggle" id="password-toggle" aria-label="Toggle password">
                                 <svg class="icon-eye" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6">
                                     <path stroke-linecap="round" stroke-linejoin="round" d="M1.5 10S4.5 4 10 4s8.5 6 8.5 6-3 6-8.5 6-8.5-6-8.5-6z" />
