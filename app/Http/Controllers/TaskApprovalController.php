@@ -139,7 +139,17 @@ class TaskApprovalController extends Controller
         }
 
         DB::transaction(function () use ($batch, $user, $step, $validated, $penyimpanganItems, $changeControlItems) {
-            BatchApproval::where('batch_id', $batch->id)
+            $lockedBatch = Batch::where('id', $batch->id)->lockForUpdate()->first();
+            if (!$lockedBatch) {
+                return;
+            }
+
+            $expectedStatus = $step === 'supervisor' ? 'submitted' : 'waiting_manager';
+            if ($lockedBatch->status !== $expectedStatus) {
+                return;
+            }
+
+            $affected = BatchApproval::where('batch_id', $lockedBatch->id)
                 ->where('step', $step)
                 ->where('status', 'pending')
                 ->update([
@@ -150,8 +160,12 @@ class TaskApprovalController extends Controller
                     'acted_at' => now(),
                 ]);
 
+            if ($affected === 0) {
+                return;
+            }
+
             if ($step === 'supervisor') {
-                $batch->update([
+                $lockedBatch->update([
                     'status' => 'waiting_manager',
                     'supervisor_id' => $user->id,
                     'supervisor_name' => $user->name,
@@ -162,13 +176,13 @@ class TaskApprovalController extends Controller
                 ]);
 
                 // Naik ke tahap Manager -> notif ke manager yang dipilih di batch ini
-                $manager = User::find($batch->manager_id) ?: $batch->manager;
+                $manager = User::find($lockedBatch->manager_id) ?: $lockedBatch->manager;
                 if ($manager) {
                     try {
                         $manager->notify(new BatchStatusNotification(
-                            $batch,
-                            "[Action Required] Batch #{$batch->batch_number} - Final Approval Required",
-                            "Batch #{$batch->batch_number} has been reviewed and approved by Supervisor " . $user->name . " and is now awaiting your final approval.",
+                            $lockedBatch,
+                            "[Action Required] Batch #{$lockedBatch->batch_number} - Final Approval Required",
+                            "Batch #{$lockedBatch->batch_number} has been reviewed and approved by Supervisor " . $user->name . " and is now awaiting your final approval.",
                             route('task-approval.index')
                         ));
                     } catch (\Throwable $e) {
@@ -176,7 +190,7 @@ class TaskApprovalController extends Controller
                     }
                 }
             } elseif ($step === 'manager') {
-                $batch->update([
+                $lockedBatch->update([
                     'status' => 'released',
                     'manager_id' => $user->id,
                     'manager_name' => $user->name,
@@ -184,14 +198,14 @@ class TaskApprovalController extends Controller
                 ]);
 
                 // Selesai semua approval -> notif ke pembuat batch
-                $creator = User::find($batch->created_by) ?: $batch->creator;
+                $creator = User::find($lockedBatch->created_by) ?: $lockedBatch->creator;
                 if ($creator) {
                     try {
                         $creator->notify(new BatchStatusNotification(
-                            $batch,
-                            "Batch #{$batch->batch_number} has been Released",
-                            "Batch #{$batch->batch_number} has been approved by Manager " . $user->name . " and is now released.",
-                            route('batch-repository.show', $batch)
+                            $lockedBatch,
+                            "Batch #{$lockedBatch->batch_number} has been Released",
+                            "Batch #{$lockedBatch->batch_number} has been approved by Manager " . $user->name . " and is now released.",
+                            route('batch-repository.show', $lockedBatch)
                         ));
                     } catch (\Throwable $e) {
                         \Illuminate\Support\Facades\Log::error('Failed sending email to creator: ' . $e->getMessage());
@@ -214,7 +228,12 @@ class TaskApprovalController extends Controller
         ]);
 
         DB::transaction(function () use ($batch, $user, $step, $validated) {
-            BatchApproval::where('batch_id', $batch->id)
+            $lockedBatch = Batch::where('id', $batch->id)->lockForUpdate()->first();
+            if (!$lockedBatch || !in_array($lockedBatch->status, ['submitted', 'waiting_manager'], true)) {
+                return;
+            }
+
+            $affected = BatchApproval::where('batch_id', $lockedBatch->id)
                 ->where('step', $step)
                 ->where('status', 'pending')
                 ->update([
@@ -225,6 +244,10 @@ class TaskApprovalController extends Controller
                     'acted_at' => now(),
                 ]);
 
+            if ($affected === 0) {
+                return;
+            }
+
             $batchUpdates = ['status' => 'rejected'];
             if ($step === 'supervisor') {
                 $batchUpdates['supervisor_id'] = $user->id;
@@ -233,17 +256,17 @@ class TaskApprovalController extends Controller
                 $batchUpdates['manager_id'] = $user->id;
                 $batchUpdates['manager_name'] = $user->name;
             }
-            $batch->update($batchUpdates);
+            $lockedBatch->update($batchUpdates);
 
             // Ditolak di step manapun -> notif ke pembuat batch
-            $creator = User::find($batch->created_by) ?: $batch->creator;
+            $creator = User::find($lockedBatch->created_by) ?: $lockedBatch->creator;
             if ($creator) {
                 try {
                     $creator->notify(new BatchStatusNotification(
-                        $batch,
-                        "Batch #{$batch->batch_number} has been Rejected",
-                        "Batch #{$batch->batch_number} was rejected at the " . ucfirst($step) . " stage by " . $user->name . ". Reason: " . $validated['note'],
-                        route('batch-form.edit', $batch)
+                        $lockedBatch,
+                        "Batch #{$lockedBatch->batch_number} has been Rejected",
+                        "Batch #{$lockedBatch->batch_number} was rejected at the " . ucfirst($step) . " stage by " . $user->name . ". Reason: " . $validated['note'],
+                        route('batch-form.edit', $lockedBatch)
                     ));
                 } catch (\Throwable $e) {
                     \Illuminate\Support\Facades\Log::error('Failed sending rejection email: ' . $e->getMessage());

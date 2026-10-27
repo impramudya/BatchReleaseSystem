@@ -25,6 +25,11 @@
         </div>
         <div class="brp-detail-header-actions">
             <span class="{{ $batch->statusBadgeClass() }}">{{ $batch->statusLabel() }}</span>
+            @if (in_array($batch->status, ['draft', 'rejected'], true) && in_array(optional(auth()->user())->role, ['Admin', 'System Administrator', 'Super Admin'], true))
+                <a href="{{ route('batch-form.edit', $batch) }}" class="brp-btn-outline" style="border-color: #23522C; color: #23522C;">
+                    {{ $batch->status === 'rejected' ? 'Edit & Resubmit' : 'Edit Draft' }}
+                </a>
+            @endif
             <a href="{{ route('batch-repository.pdf', $batch) }}" target="_blank" class="brp-btn-outline">View PDF</a>
             <a href="{{ route('batch-repository.pdf-download', $batch) }}" class="brp-btn-primary">Download PDF</a>
         </div>

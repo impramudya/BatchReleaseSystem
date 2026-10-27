@@ -4,9 +4,9 @@
     padding: 0.7rem 1rem;
     border-radius: 6px;
     font-size: 0.85rem;
-    background: #edf5e9;
+    background: #EBF2EC;
     border: 1px solid #d4e7cd;
-    color: #3d7034;
+    color: #1A3E21;
 }
 
 /* ---------- Stat cards ---------- */
@@ -52,7 +52,7 @@
     border-color: var(--border);
 }
 .tap-stat-approved .tap-stat-value {
-    color: #4c8a41;
+    color: #23522C;
 }
 .tap-stat-rejected {
     background: #ffffff;
@@ -126,13 +126,13 @@ html.dark .tap-btn-outline:hover {
     color: var(--text-primary);
 }
 .tap-btn-approve {
-    background: #4c8a41;
-    border: 1px solid #4c8a41;
+    background: #23522C;
+    border: 1px solid #23522C;
     color: #ffffff;
 }
 .tap-btn-approve:hover {
-    background: #3d7034;
-    border-color: #3d7034;
+    background: #1A3E21;
+    border-color: #1A3E21;
 }
 .tap-btn-reject {
     background: #dc2626;
@@ -202,7 +202,7 @@ html.dark .tap-btn-outline:hover {
 }
 .tap-modal textarea:focus {
     border-color: var(--primary);
-    box-shadow: 0 0 0 3px rgba(76, 138, 65, 0.18);
+    box-shadow: 0 0 0 3px rgba(35, 82, 44, 0.18);
 }
 .tap-modal-error {
     color: #dc2626;
@@ -313,7 +313,7 @@ html.dark .tap-inner-table td {
     transition: all 0.2s;
 }
 .tap-btn-add-row:hover {
-    background: rgba(76, 138, 65, 0.08);
+    background: rgba(35, 82, 44, 0.08);
 }
 .tap-btn-remove-row {
     background: #fee2e2;

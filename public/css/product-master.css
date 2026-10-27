@@ -115,7 +115,7 @@
 .pf-field select:focus-visible {
     outline: none;
     border-color: var(--primary);
-    box-shadow: 0 0 0 3px rgba(76, 138, 65, 0.18);
+    box-shadow: 0 0 0 3px rgba(35, 82, 44, 0.18);
 }
 
 .pf-error {
@@ -134,7 +134,7 @@
 }
 
 .pf-submit {
-    background: #4c8a41;
+    background: #23522C;
     color: #fff;
     border: none;
     padding: 0.7rem 1.4rem;
@@ -148,7 +148,7 @@
     transition: background 0.12s ease;
 }
 .pf-submit:hover {
-    background: #3d7034;
+    background: #1A3E21;
 }
 .pf-submit:active {
     transform: scale(0.98);
@@ -372,7 +372,7 @@ html.dark .pm-table tbody tr:hover {
     border: 1px solid transparent;
 }
 .pm-badge.active {
-    background: #4c8a41 !important;
+    background: #23522C !important;
     color: #ffffff !important;
 }
 .pm-badge.inactive {
@@ -423,7 +423,7 @@ html.dark .pm-table tbody tr:hover {
     align-items: center;
     justify-content: center;
     gap: 0.5rem;
-    background: #4c8a41;
+    background: #23522C;
     color: #fff;
     font-size: 0.85rem;
     font-weight: 600;
@@ -435,7 +435,7 @@ html.dark .pm-table tbody tr:hover {
     transition: background 0.12s ease;
 }
 .pm-add-btn:hover {
-    background: #3d7034;
+    background: #1A3E21;
 }
 
 .pm-pagination {

@@ -69,7 +69,7 @@
     align-items: center;
     justify-content: center;
     gap: 0.4rem;
-    background: #4c8a41;
+    background: #23522C;
     color: #fff;
     border: none;
     border-radius: 6px;
@@ -83,7 +83,7 @@
     white-space: nowrap;
 }
 .ccfg-btn-primary:hover {
-    background: #3d7034;
+    background: #1A3E21;
 }
 
 .ccfg-btn-secondary {
@@ -178,7 +178,7 @@ html.dark .ccfg-btn-secondary:hover {
 }
 
 .ccfg-category-item.is-active {
-    background: #edf5e9;
+    background: #EBF2EC;
 }
 
 .ccfg-category-link {
@@ -192,7 +192,7 @@ html.dark .ccfg-btn-secondary:hover {
     transition: color 0.15s ease;
 }
 .ccfg-category-item.is-active .ccfg-category-link {
-    color: #3d7034;
+    color: #1A3E21;
     font-weight: 600;
 }
 html.dark .ccfg-category-item.is-active .ccfg-category-link {
@@ -311,7 +311,7 @@ html.dark .ccfg-row-sub td {
 }
 
 .ccfg-status-active {
-    background: #4c8a41 !important;
+    background: #23522C !important;
     color: #ffffff !important;
 }
 
@@ -413,7 +413,7 @@ html.dark .ccfg-row-sub td {
 .ccfg-field textarea:focus,
 .ccfg-field select:focus {
     border-color: var(--primary);
-    box-shadow: 0 0 0 3px rgba(76, 138, 65, 0.18);
+    box-shadow: 0 0 0 3px rgba(35, 82, 44, 0.18);
 }
 
 .ccfg-error {

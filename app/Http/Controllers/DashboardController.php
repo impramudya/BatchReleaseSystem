@@ -28,7 +28,7 @@ class DashboardController extends Controller
         $recentBatches = Batch::query()
             ->with(['product:id,name,product_code', 'creator:id,name'])
             ->when(
-                !in_array(Auth::user()->role ?? null, ['System Administrator', 'Admin']),
+                !in_array(Auth::user()->role ?? null, ['System Administrator', 'Admin', 'Super Admin']),
                 function ($query) {
                     $query->where('status', '!=', 'draft');
                 }

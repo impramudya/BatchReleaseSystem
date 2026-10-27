@@ -63,7 +63,7 @@ class BatchFormController extends Controller
 
     public function edit(Batch $batch)
     {
-        abort_unless($batch->status === 'draft', 403, 'Hanya batch berstatus draft yang dapat diedit.');
+        abort_unless(in_array($batch->status, ['draft', 'rejected'], true), 403, 'Hanya batch berstatus draft atau rejected yang dapat diedit.');
 
         $line = ProductionLine::with([
             'parent',
@@ -103,7 +103,7 @@ class BatchFormController extends Controller
 
     public function update(Request $request, Batch $batch): RedirectResponse
     {
-        abort_unless($batch->status === 'draft', 403, 'Hanya batch berstatus draft yang dapat diedit.');
+        abort_unless(in_array($batch->status, ['draft', 'rejected'], true), 403, 'Hanya batch berstatus draft atau rejected yang dapat diedit.');
 
         $validated = $request->validate([
             'product_id' => ['required', 'exists:products,id'],
@@ -234,48 +234,78 @@ class BatchFormController extends Controller
                 $batch->update(['checklist_snapshot' => $snapshot]);
             }
 
-            // Draft yang baru pertama kali disubmit perlu dibuatkan 3 baris approval
-            if ($validated['action'] === 'submit' && $batch->approvals()->doesntExist()) {
+            // Saat submit, pastikan snapshot checklist permanen dan approval disiapkan/direset
+            if ($validated['action'] === 'submit') {
                 $now = now();
 
-                DB::table('batch_approvals')->insert([
-                    [
-                        'batch_id' => $batch->id,
-                        'step' => 'admin',
-                        'order_no' => 1,
+                if ($batch->approvals()->doesntExist()) {
+                    DB::table('batch_approvals')->insert([
+                        [
+                            'batch_id' => $batch->id,
+                            'step' => 'admin',
+                            'order_no' => 1,
+                            'user_id' => $request->user()?->id,
+                            'user_name' => $currentUserName,
+                            'status' => 'approved',
+                            'note' => null,
+                            'acted_at' => $now,
+                            'created_at' => $now,
+                            'updated_at' => $now,
+                        ],
+                        [
+                            'batch_id' => $batch->id,
+                            'step' => 'supervisor',
+                            'order_no' => 2,
+                            'user_id' => $validated['supervisor_id'],
+                            'user_name' => $supervisorUser?->name,
+                            'status' => 'pending',
+                            'note' => null,
+                            'acted_at' => null,
+                            'created_at' => $now,
+                            'updated_at' => $now,
+                        ],
+                        [
+                            'batch_id' => $batch->id,
+                            'step' => 'manager',
+                            'order_no' => 3,
+                            'user_id' => $validated['manager_id'],
+                            'user_name' => $managerUser?->name,
+                            'status' => 'pending',
+                            'note' => null,
+                            'acted_at' => null,
+                            'created_at' => $now,
+                            'updated_at' => $now,
+                        ],
+                    ]);
+                } else {
+                    // Jika batch sebelumnya ditolak/direvisi, reset status approval agar alur berjalan dari awal
+                    DB::table('batch_approvals')->where('batch_id', $batch->id)->where('step', 'admin')->update([
                         'user_id' => $request->user()?->id,
                         'user_name' => $currentUserName,
                         'status' => 'approved',
                         'note' => null,
                         'acted_at' => $now,
-                        'created_at' => $now,
                         'updated_at' => $now,
-                    ],
-                    [
-                        'batch_id' => $batch->id,
-                        'step' => 'supervisor',
-                        'order_no' => 2,
+                    ]);
+
+                    DB::table('batch_approvals')->where('batch_id', $batch->id)->where('step', 'supervisor')->update([
                         'user_id' => $validated['supervisor_id'],
                         'user_name' => $supervisorUser?->name,
                         'status' => 'pending',
                         'note' => null,
                         'acted_at' => null,
-                        'created_at' => $now,
                         'updated_at' => $now,
-                    ],
-                    [
-                        'batch_id' => $batch->id,
-                        'step' => 'manager',
-                        'order_no' => 3,
+                    ]);
+
+                    DB::table('batch_approvals')->where('batch_id', $batch->id)->where('step', 'manager')->update([
                         'user_id' => $validated['manager_id'],
                         'user_name' => $managerUser?->name,
                         'status' => 'pending',
                         'note' => null,
                         'acted_at' => null,
-                        'created_at' => $now,
                         'updated_at' => $now,
-                    ],
-                ]);
+                    ]);
+                }
 
                 // Notif ke supervisor yang dipilih di form ini
                 if ($supervisor = User::find($validated['supervisor_id'])) {

@@ -69,4 +69,42 @@
         radioValidasiTidak.addEventListener("change", toggleSubValidasi);
         toggleSubValidasi();
     }
+
+    // Double Submission Prevention
+    const batchForm = document.getElementById("batch-form");
+    if (batchForm) {
+        let isSubmitting = false;
+        let submitAction = null;
+
+        batchForm.querySelectorAll('button[type="submit"]').forEach(function (btn) {
+            btn.addEventListener("click", function () {
+                submitAction = this.value;
+            });
+        });
+
+        batchForm.addEventListener("submit", function (e) {
+            if (isSubmitting) {
+                e.preventDefault();
+                return false;
+            }
+
+            isSubmitting = true;
+
+            // Ensure action value is captured even if buttons are disabled
+            if (submitAction && !batchForm.querySelector('input[name="action"][type="hidden"]')) {
+                const hidden = document.createElement("input");
+                hidden.type = "hidden";
+                hidden.name = "action";
+                hidden.value = submitAction;
+                batchForm.appendChild(hidden);
+            }
+
+            const actionButtons = batchForm.querySelectorAll(".bfm-actions button[type='submit']");
+            actionButtons.forEach(function (btn) {
+                btn.disabled = true;
+                btn.style.opacity = "0.7";
+                btn.style.cursor = "not-allowed";
+            });
+        });
+    }
 })();

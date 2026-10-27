@@ -222,6 +222,19 @@ class UserManagementController extends Controller
                 ->with('error', 'You cannot delete your own account.');
         }
 
+        $hasBatches = \App\Models\Batch::where('created_by', $user->id)
+            ->orWhere('supervisor_id', $user->id)
+            ->orWhere('manager_id', $user->id)
+            ->exists();
+
+        $hasApprovals = \App\Models\BatchApproval::where('user_id', $user->id)->exists();
+
+        if ($hasBatches || $hasApprovals) {
+            return redirect()
+                ->route('user-management.index')
+                ->with('error', 'User cannot be deleted because they are associated with existing batch records or audit approvals. Please set their status to Inactive instead.');
+        }
+
         $deletedName = $user->name;
         $deletedEmail = $user->email;
         $deletedRole = $user->role;

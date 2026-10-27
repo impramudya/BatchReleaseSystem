@@ -72,6 +72,12 @@ class ProductMasterController extends Controller
 
     public function destroy(Product $product)
     {
+        if ($product->batches()->exists()) {
+            return redirect()
+                ->route('product-master.index')
+                ->with('error', 'Product cannot be deleted because it is associated with existing batch records.');
+        }
+
         $product->delete();
 
         return redirect()

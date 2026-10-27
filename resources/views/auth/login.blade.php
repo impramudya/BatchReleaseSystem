@@ -3,166 +3,101 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Sign In - BatchReleasePro | QA Batch Release System</title>
+    <title>Sign In - BatchReleasePro | Quality Assurance</title>
 
-    <!-- Core Typography -->
+    <!-- Typography -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;600;700&display=swap" rel="stylesheet">
 
     <!-- Stylesheets -->
-    <link rel="stylesheet" href="{{ asset('css/auth.css') }}?v=5">
-    <link rel="stylesheet" href="{{ asset('css/login.css') }}?v=5">
+    <link rel="stylesheet" href="{{ asset('css/login.css') }}?v={{ filemtime(public_path('css/login.css')) }}">
 </head>
-<body class="brp-body">
+<body class="brp-wave-body">
 
-    <div class="brp-auth-shell">
+    <!-- Rounded Screen Canvas with Layered Contour Separation -->
+    <div class="brp-wave-canvas">
 
         <!-- ========================================================= -->
-        <!-- LEFT SIDE: Enterprise Brand Showcase (Corporate Green)    -->
+        <!-- LEFT SIDE: Deep Kalbe Green + Layered Wave/Contour Contour -->
         <!-- ========================================================= -->
-        <div class="brp-brand-side">
-            <!-- Brand Identity & Description -->
-            <div class="brp-brand-identity">
-                <div class="brp-logo-group">
-                    <div class="brp-emblem-wrap">
-                        <!-- Quality Shield & Verification Emblem -->
-                        <svg class="brp-emblem-icon" viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg">
-                            <path d="M16 2L4 6.5V14C4 21.5 9.1 28.5 16 30C22.9 28.5 28 21.5 28 14V6.5L16 2Z" fill="currentColor" fill-opacity="0.12" />
-                            <path d="M16 2L4 6.5V14C4 21.5 9.1 28.5 16 30C22.9 28.5 28 21.5 28 14V6.5L16 2Z" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" />
-                            <path d="M11 15.5L14.5 19L21.5 12" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" />
-                        </svg>
-                    </div>
-                    <div>
-                        <h1 class="brp-brand-name">E-QA</span></h1>
-                    </div>
-                </div>
+        <div class="brp-wave-left">
+            <!-- Subtle Building Background Shadow -->
+            <div class="brp-wave-left-bg" style="background-image: url('{{ asset('images/kalbe-about-us.jpg') }}');"></div>
 
-                <h2 class="brp-system-title">e-Quality Assurance</h2>
-                <!-- Core Assurance Pillars -->
-                <div class="brp-pillars">
-                    <div class="brp-pillar-item">
-                        <svg class="brp-pillar-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                            <path stroke-linecap="round" stroke-linejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
-                        </svg>
-                        <div class="brp-pillar-text">
-                            <strong>Electronic Batch Record &amp; Review</strong>
-                            <p>Standardized automated checklist evaluations across Stripping, Bottling, and Toll Out lines.</p>
-                        </div>
-                    </div>
+            <!-- Multi-layered Organic Cloud/Wave Contour on Right Edge -->
+            <svg class="brp-wave-contour" viewBox="0 0 100 800" preserveAspectRatio="none" xmlns="http://www.w3.org/2000/svg">
+                <path d="M0,0 C35,70 10,130 45,200 C80,270 40,330 75,400 C110,470 65,530 95,600 C125,670 70,730 100,800 L100,0 Z" fill="#D2E4D6" opacity="0.85" />
+                <path d="M0,0 C28,70 5,130 38,200 C70,270 30,330 62,400 C92,470 50,530 80,600 C108,670 55,730 88,800 L100,800 L100,0 Z" fill="#9EBFA5" opacity="0.85" />
+                <path d="M0,0 C20,70 0,130 28,200 C58,270 20,330 48,400 C78,470 35,530 65,600 C92,670 40,730 72,800 L100,800 L100,0 Z" fill="#5E9367" opacity="0.9" />
+                <path d="M0,0 C12,70 -5,130 18,200 C45,270 10,330 35,400 C62,470 22,530 50,600 C75,670 25,730 55,800 L100,800 L100,0 Z" fill="#FFFFFF" />
+            </svg>
 
-                    <div class="brp-pillar-item">
-                        <svg class="brp-pillar-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                            <path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z" />
-                        </svg>
-                        <div class="brp-pillar-text">
-                            <strong>Dual Approval Sign-off Workflow</strong>
-                            <p>Structured review and certified dual sign-off by QA Supervisor and QA Manager.</p>
-                        </div>
-                    </div>
-
-                    <div class="brp-pillar-item">
-                        <svg class="brp-pillar-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                            <path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
-                        </svg>
-                        <div class="brp-pillar-text">
-                            <strong>Tamper-Evident Audit Trail</strong>
-                            <p>Secure, unalterable digital activity logging compliant with 21 CFR Part 11 standards.</p>
-                        </div>
-                    </div>
-                </div>
+            <!-- Brand Logo at Top Left -->
+            <div class="brp-wave-brand">
+                <img src="{{ asset('images/kalbe-consumer-health-dark.png') }}" alt="Kalbe Consumer Health" class="brp-wave-brand-logo">
             </div>
 
-            <!-- Brand Footer / Connection Status -->
-            <div class="brp-brand-footer">
-                <div class="brp-live-status">
-                    <span class="brp-status-dot" aria-hidden="true"></span>
-                    <span>2026 - PT. Saka Farma Laboratories</span>
-                </div>
-                <span>E-QA Version 1.1</span>
+            <!-- Hero Typography Center Left -->
+            <div class="brp-wave-hero-text">
+                <h1 class="brp-wave-title">Quality Assurance</h1>
+                <p class="brp-wave-subtitle">Batch Release System</p>
             </div>
 
+            <!-- Bottom Note -->
+            <div class="brp-wave-footer-left">
+                <span>&copy; {{ date('Y') }} - PT. Saka Farma Laboratories</span>
+            </div>
         </div>
 
         <!-- ========================================================= -->
-        <!-- RIGHT SIDE: Corporate User Authentication Form (White)    -->
+        <!-- RIGHT SIDE: Minimalist Aesthetic White Form               -->
         <!-- ========================================================= -->
-        <div class="brp-form-side">
+        <div class="brp-wave-right">
 
-            <div class="brp-form-card">
+            <div class="brp-wave-form-wrap">
 
-                <!-- Mobile Brand Header -->
-                <div class="brp-mobile-brand">
-                    <div class="brp-mobile-emblem">
-                        <svg width="24" height="24" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2.2">
-                            <path d="M16 2L4 6.5V14C4 21.5 9.1 28.5 16 30C22.9 28.5 28 21.5 28 14V6.5L16 2Z" />
-                            <path d="M11 15.5L14.5 19L21.5 12" />
-                        </svg>
-                    </div>
-                    <div>
-                        <h2 class="brp-mobile-title">BatchRelease<span>PRO</span></h2>
-                    </div>
-                </div>
-
-                <!-- Form Header -->
-                <div class="brp-form-header">
-                    <h1 class="brp-form-title">Sign In to Your Account</h1>
-                    <p class="brp-form-subtitle">Enter your registered company credentials to access the system.</p>
+                <!-- Header in English -->
+                <div class="brp-wave-form-header">
+                    <h2 class="brp-wave-form-title">Welcome Back!</h2>
+                    <p class="brp-wave-form-sub">Please enter your company credentials</p>
                 </div>
 
                 <!-- Status Flash Message -->
                 @if (session('status'))
-                <div class="brp-alert brp-alert-success" role="alert">
-                    <svg class="brp-alert-icon" viewBox="0 0 20 20" fill="currentColor">
-                        <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clip-rule="evenodd" />
-                    </svg>
-                    <span>{{ session('status') }}</span>
+                <div class="brp-wave-alert" role="alert">
+                    {{ session('status') }}
                 </div>
                 @endif
 
-                <!-- Login Form -->
-                <form method="POST" action="{{ route('login') }}" class="brp-form" novalidate>
+                <form method="POST" action="{{ route('login') }}" novalidate>
                     @csrf
 
-                    <!-- Field: Email -->
-                    <div class="brp-field-group">
-                        <label for="email" class="brp-label">
-                            <span>Corporate Email Address <span class="brp-label-req">*</span></span>
-                        </label>
-                        <div class="brp-input-wrapper">
-                            <svg class="brp-input-icon" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6">
-                                <path stroke-linecap="round" stroke-linejoin="round" d="M3 5.5A1.5 1.5 0 014.5 4h11A1.5 1.5 0 0117 5.5v9a1.5 1.5 0 01-1.5 1.5h-11A1.5 1.5 0 013 14.5v-9z" />
-                                <path stroke-linecap="round" stroke-linejoin="round" d="M3.5 5.5L10 10.5l6.5-5" />
+                    <!-- Field: Email with Floating Label -->
+                    <div class="brp-outline-field">
+                        <label for="email" class="brp-outline-label">Email</label>
+                        <div class="brp-outline-wrap">
+                            <input id="email" type="email" name="email" class="brp-outline-input @error('email') is-invalid @enderror" value="{{ old('email') }}" placeholder="name@kalbeconsumerhealth.co.id" required autofocus autocomplete="username">
+                            <svg class="brp-outline-icon" viewBox="0 0 20 20" fill="currentColor">
+                                <path fill-rule="evenodd" d="M10 9a3 3 0 100-6 3 3 0 000 6zm-7 9a7 7 0 1114 0H3z" clip-rule="evenodd" />
                             </svg>
-                            <input id="email" type="email" name="email" class="brp-input @error('email') is-invalid @enderror" value="{{ old('email') }}" placeholder="name@company.com" required autofocus autocomplete="username" aria-describedby="@error('email') email-error @enderror">
                         </div>
                         @error('email')
-                        <p class="brp-field-error" id="email-error">
-                            <svg width="14" height="14" viewBox="0 0 20 20" fill="currentColor">
-                                <path fill-rule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7 4a1 1 0 11-2 0 1 1 0 012 0zm-1-9a1 1 0 00-1 1v4a1 1 0 102 0V6a1 1 0 00-1-1z" clip-rule="evenodd" />
-                            </svg>
-                            <span>{{ $message }}</span>
-                        </p>
+                        <p class="brp-outline-error">{{ $message }}</p>
                         @enderror
                     </div>
 
-                    <!-- Field: Password -->
-                    <div class="brp-field-group">
-                        <label for="password" class="brp-label">
-                            <span>Password <span class="brp-label-req">*</span></span>
-                        </label>
-                        <div class="brp-input-wrapper">
-                            <svg class="brp-input-icon" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6">
-                                <rect x="3.5" y="8" width="13" height="10" rx="2" stroke-linecap="round" stroke-linejoin="round" />
-                                <path stroke-linecap="round" stroke-linejoin="round" d="M6.5 8V5.5a3.5 3.5 0 117 0V8" />
-                            </svg>
-                            <input id="password" type="password" name="password" class="brp-input brp-input-password @error('password') is-invalid @enderror" placeholder="Enter your password" required autocomplete="current-password" aria-describedby="@error('password') password-error @enderror">
-                            <button type="button" class="brp-password-toggle" id="password-toggle" aria-label="Show password" aria-pressed="false">
-                                <svg class="brp-toggle-icon icon-eye" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6">
+                    <!-- Field: Password with Floating Label & Eye Toggle -->
+                    <div class="brp-outline-field">
+                        <label for="password" class="brp-outline-label">Password</label>
+                        <div class="brp-outline-wrap">
+                            <input id="password" type="password" name="password" class="brp-outline-input @error('password') is-invalid @enderror" placeholder="••••••••••••" required autocomplete="current-password">
+                            <button type="button" class="brp-outline-toggle" id="password-toggle" aria-label="Toggle password">
+                                <svg class="icon-eye" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6">
                                     <path stroke-linecap="round" stroke-linejoin="round" d="M1.5 10S4.5 4 10 4s8.5 6 8.5 6-3 6-8.5 6-8.5-6-8.5-6z" />
                                     <circle cx="10" cy="10" r="2.5" stroke-linecap="round" stroke-linejoin="round" />
                                 </svg>
-                                <svg class="brp-toggle-icon icon-eye-off" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6">
+                                <svg class="icon-eye-off" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6">
                                     <path stroke-linecap="round" stroke-linejoin="round" d="M2.5 2.5l15 15" />
                                     <path stroke-linecap="round" stroke-linejoin="round" d="M8.3 4.3A8.6 8.6 0 0110 4c5.5 0 8.5 6 8.5 6a15.6 15.6 0 01-2.7 3.6M5.9 5.9C3.2 7.5 1.5 10 1.5 10s3 6 8.5 6c1.1 0 2.1-.2 3-.6" />
                                     <path stroke-linecap="round" stroke-linejoin="round" d="M8.1 8.1a2.3 2.3 0 003.2 3.3" />
@@ -170,43 +105,20 @@
                             </button>
                         </div>
                         @error('password')
-                        <p class="brp-field-error" id="password-error">
-                            <svg width="14" height="14" viewBox="0 0 20 20" fill="currentColor">
-                                <path fill-rule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7 4a1 1 0 11-2 0 1 1 0 012 0zm-1-9a1 1 0 00-1 1v4a1 1 0 102 0V6a1 1 0 00-1-1z" clip-rule="evenodd" />
-                            </svg>
-                            <span>{{ $message }}</span>
-                        </p>
+                        <p class="brp-outline-error">{{ $message }}</p>
                         @enderror
                     </div>
 
-                    <!-- Row: Remember Me & Forgot Password -->
-                    <div class="brp-form-utility">
-                        <label class="brp-checkbox-label">
-                            <input type="checkbox" name="remember" class="brp-checkbox" {{ old('remember') ? 'checked' : '' }}>
-                            <span>Remember me</span>
-                        </label>
-                        <a href="{{ route('password.request') }}" class="brp-link-forgot">Forgot Password?</a>
+                    <!-- Forgot password link in English -->
+                    <div class="brp-outline-forgot">
+                        <a href="{{ route('password.request') }}">Forgot password?</a>
                     </div>
 
-                    <!-- Submit Button -->
-                    <button type="submit" class="brp-btn-submit">
+                    <!-- Sign In Action Button in English -->
+                    <button type="submit" class="brp-btn-masuk">
                         <span>Sign In</span>
-                        <svg class="brp-btn-icon" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2">
-                            <path stroke-linecap="round" stroke-linejoin="round" d="M4 10h11m0 0l-4-4m4 4l-4 4" />
-                        </svg>
                     </button>
                 </form>
-
-                <!-- Security & Regulatory Notice -->
-                <div class="brp-security-notice">
-                    <svg class="brp-security-icon" viewBox="0 0 20 20" fill="currentColor">
-                        <path fill-rule="evenodd" d="M5 9V7a5 5 0 0110 0v2a2 2 0 012 2v5a2 2 0 01-2 2H5a2 2 0 01-2-2v-5a2 2 0 012-2zm8-2v2H7V7a3 3 0 016 0z" clip-rule="evenodd" />
-                    </svg>
-                    <div>
-                        <strong>Authorized QA Personnel Only</strong>
-                        All authentication attempts and activities are monitored and recorded in the audit trail for cGMP regulatory compliance.
-                    </div>
-                </div>
 
             </div>
 
@@ -214,8 +126,6 @@
 
     </div>
 
-    <!-- Toggle Password Script -->
     <script src="{{ asset('js/login.js') }}?v=5" defer></script>
-
 </body>
 </html>

@@ -81,15 +81,29 @@ class AuditTrailController extends Controller
     private function buildLogs(Request $request): Collection
     {
         $f = $this->filters($request);
+        $actionFilter = $f['action'];
 
-        $batches = Batch::query()
-            ->select(['id', 'batch_number', 'created_by', 'created_at'])
-            ->with(['creator:id,name'])
-            ->when($f['dateFrom'], fn($q) => $q->whereDate('created_at', '>=', $f['dateFrom']))
-            ->when($f['dateTo'], fn($q) => $q->whereDate('created_at', '<=', $f['dateTo']))
-            ->when($f['userId'], fn($q) => $q->where('created_by', $f['userId']))
-            ->get()
-            ->map(function ($batch) {
+        $shouldQueryBatches = empty($actionFilter) || $actionFilter === 'create';
+        $shouldQueryApprovals = empty($actionFilter) || in_array($actionFilter, ['approved', 'rejected'], true);
+        $shouldQueryLogins = empty($actionFilter) || in_array($actionFilter, ['login', 'logout'], true);
+        $shouldQueryActivities = empty($actionFilter) || !in_array($actionFilter, ['create', 'approved', 'rejected', 'login', 'logout'], true) || in_array($actionFilter, ['login', 'logout'], true);
+
+        $hasDateFilter = !empty($f['dateFrom']) || !empty($f['dateTo']);
+
+        $batches = collect();
+        if ($shouldQueryBatches) {
+            $batchQuery = Batch::query()
+                ->select(['id', 'batch_number', 'created_by', 'created_at'])
+                ->with(['creator:id,name'])
+                ->when($f['dateFrom'], fn($q) => $q->whereDate('created_at', '>=', $f['dateFrom']))
+                ->when($f['dateTo'], fn($q) => $q->whereDate('created_at', '<=', $f['dateTo']))
+                ->when($f['userId'], fn($q) => $q->where('created_by', $f['userId']));
+
+            if (!$hasDateFilter && empty($f['userId'])) {
+                $batchQuery->latest('created_at')->limit(500);
+            }
+
+            $batches = $batchQuery->get()->map(function ($batch) {
                 return [
                     'time' => $batch->created_at,
                     'user' => $batch->creator?->name ?? '-',
@@ -98,17 +112,25 @@ class AuditTrailController extends Controller
                     'detail' => $batch->batch_number ?: ('#' . $batch->id),
                 ];
             });
+        }
 
-        $approvals = BatchApproval::query()
-            ->select(['id', 'batch_id', 'user_id', 'status', 'step', 'note', 'acted_at'])
-            ->with(['user:id,name', 'batch:id,batch_number'])
-            ->whereNotNull('acted_at')
-            ->where('step', '!=', 'admin')
-            ->when($f['dateFrom'], fn($q) => $q->whereDate('acted_at', '>=', $f['dateFrom']))
-            ->when($f['dateTo'], fn($q) => $q->whereDate('acted_at', '<=', $f['dateTo']))
-            ->when($f['userId'], fn($q) => $q->where('user_id', $f['userId']))
-            ->get()
-            ->map(function ($approval) {
+        $approvals = collect();
+        if ($shouldQueryApprovals) {
+            $approvalQuery = BatchApproval::query()
+                ->select(['id', 'batch_id', 'user_id', 'status', 'step', 'note', 'acted_at'])
+                ->with(['user:id,name', 'batch:id,batch_number'])
+                ->whereNotNull('acted_at')
+                ->where('step', '!=', 'admin')
+                ->when($actionFilter, fn($q) => $q->where('status', $actionFilter))
+                ->when($f['dateFrom'], fn($q) => $q->whereDate('acted_at', '>=', $f['dateFrom']))
+                ->when($f['dateTo'], fn($q) => $q->whereDate('acted_at', '<=', $f['dateTo']))
+                ->when($f['userId'], fn($q) => $q->where('user_id', $f['userId']));
+
+            if (!$hasDateFilter && empty($f['userId'])) {
+                $approvalQuery->latest('acted_at')->limit(500);
+            }
+
+            $approvals = $approvalQuery->get()->map(function ($approval) {
                 $batch = $approval->batch;
                 $batchNum = $batch?->batch_number ?? ('#' . $approval->batch_id);
                 $detail = $batchNum . ($approval->note ? ' - Remarks: ' . $approval->note : '');
@@ -121,15 +143,23 @@ class AuditTrailController extends Controller
                     'detail' => $detail,
                 ];
             });
+        }
 
-        $logins = LoginLog::query()
-            ->select(['id', 'user_id', 'action', 'ip_address', 'created_at'])
-            ->with('user:id,name')
-            ->when($f['dateFrom'], fn($q) => $q->whereDate('created_at', '>=', $f['dateFrom']))
-            ->when($f['dateTo'], fn($q) => $q->whereDate('created_at', '<=', $f['dateTo']))
-            ->when($f['userId'], fn($q) => $q->where('user_id', $f['userId']))
-            ->get()
-            ->map(function ($log) {
+        $logins = collect();
+        if ($shouldQueryLogins) {
+            $loginQuery = LoginLog::query()
+                ->select(['id', 'user_id', 'action', 'ip_address', 'created_at'])
+                ->with('user:id,name')
+                ->when($actionFilter, fn($q) => $q->where('action', $actionFilter))
+                ->when($f['dateFrom'], fn($q) => $q->whereDate('created_at', '>=', $f['dateFrom']))
+                ->when($f['dateTo'], fn($q) => $q->whereDate('created_at', '<=', $f['dateTo']))
+                ->when($f['userId'], fn($q) => $q->where('user_id', $f['userId']));
+
+            if (!$hasDateFilter && empty($f['userId'])) {
+                $loginQuery->latest('created_at')->limit(500);
+            }
+
+            $logins = $loginQuery->get()->map(function ($log) {
                 return [
                     'time' => $log->created_at,
                     'user' => $log->user?->name ?? '-',
@@ -138,15 +168,23 @@ class AuditTrailController extends Controller
                     'detail' => $log->ip_address ?? '-',
                 ];
             });
+        }
 
-        $activities = ActivityLog::query()
-            ->select(['id', 'user_id', 'action', 'action_label', 'details', 'created_at'])
-            ->with('user:id,name')
-            ->when($f['dateFrom'], fn($q) => $q->whereDate('created_at', '>=', $f['dateFrom']))
-            ->when($f['dateTo'], fn($q) => $q->whereDate('created_at', '<=', $f['dateTo']))
-            ->when($f['userId'], fn($q) => $q->where('user_id', $f['userId']))
-            ->get()
-            ->map(function ($act) {
+        $activities = collect();
+        if ($shouldQueryActivities) {
+            $actQuery = ActivityLog::query()
+                ->select(['id', 'user_id', 'action', 'action_label', 'details', 'created_at'])
+                ->with('user:id,name')
+                ->when($actionFilter, fn($q) => $q->where('action', $actionFilter))
+                ->when($f['dateFrom'], fn($q) => $q->whereDate('created_at', '>=', $f['dateFrom']))
+                ->when($f['dateTo'], fn($q) => $q->whereDate('created_at', '<=', $f['dateTo']))
+                ->when($f['userId'], fn($q) => $q->where('user_id', $f['userId']));
+
+            if (!$hasDateFilter && empty($f['userId'])) {
+                $actQuery->latest('created_at')->limit(500);
+            }
+
+            $activities = $actQuery->get()->map(function ($act) {
                 return [
                     'time' => $act->created_at,
                     'user' => $act->user?->name ?? 'System',
@@ -155,13 +193,13 @@ class AuditTrailController extends Controller
                     'detail' => $act->details,
                 ];
             });
+        }
 
         return (new Collection())
             ->concat($batches)
             ->concat($approvals)
             ->concat($logins)
             ->concat($activities)
-            ->when($f['action'], fn(Collection $c) => $c->where('action', $f['action']))
             ->sortByDesc('time')
             ->values();
     }

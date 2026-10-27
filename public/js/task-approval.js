@@ -222,5 +222,11 @@
                 }
             }
         }
+
+        // Prevent double submit on confirmation
+        submitBtn.disabled = true;
+        submitBtn.style.opacity = "0.7";
+        submitBtn.style.cursor = "not-allowed";
+        cancelBtn.disabled = true;
     });
 })();

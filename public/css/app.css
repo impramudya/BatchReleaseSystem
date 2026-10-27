@@ -5,10 +5,10 @@
 
 :root {
     /* Kalbe-Inspired Corporate Green Palette */
-    --primary: #4c8a41;
-    --primary-dark: #3d7034;
+    --primary: #23522C;
+    --primary-dark: #1A3E21;
     --secondary: #87bd40;
-    --primary-light: #edf5e9;
+    --primary-light: #EBF2EC;
     --primary-border: #d4e7cd;
 
     /* Neutrals & Clean Surface */
@@ -30,7 +30,7 @@
     --status-waiting: #ffffff;
     --status-waiting-bg: #d97706;
     --status-released: #ffffff;
-    --status-released-bg: #4c8a41;
+    --status-released-bg: #23522C;
     --status-rejected: #ffffff;
     --status-rejected-bg: #dc2626;
 
@@ -58,8 +58,8 @@ html.dark {
     --text-primary: #e8ede9;
     --text-secondary: #9faaa1;
     --text-muted: #737d75;
-    --primary-light: rgba(76, 138, 65, 0.2);
-    --primary-border: rgba(76, 138, 65, 0.35);
+    --primary-light: rgba(35, 82, 44, 0.2);
+    --primary-border: rgba(35, 82, 44, 0.35);
 
     --content-bg: var(--bg-main);
     --content-surface: var(--surface);
@@ -258,7 +258,7 @@ html.dark .brp-brand-logo-dark {
 
 /* Hover menu yang belum aktif */
 .brp-nav-link:not(.is-active):hover {
-    background: #edf5e9 !important;
+    background: #EBF2EC !important;
     color: #4b8742 !important;
     border-radius: 6px;
 }
@@ -740,7 +740,7 @@ html.dark .brp-btn-secondary:hover {
     color: #ffffff !important;
 }
 .brp-badge-released {
-    background-color: #4c8a41 !important;
+    background-color: #23522C !important;
     color: #ffffff !important;
 }
 .brp-badge-rejected {
@@ -839,7 +839,7 @@ input[type="date"]:focus,
 select:focus,
 textarea:focus {
     border-color: var(--primary) !important;
-    box-shadow: 0 0 0 3px rgba(76, 138, 65, 0.18) !important;
+    box-shadow: 0 0 0 3px rgba(35, 82, 44, 0.18) !important;
     outline: none;
 }
 
@@ -1068,7 +1068,7 @@ a.brp-pager-link:hover {
     z-index: 99999;
     pointer-events: none;
     transition: width 0.25s ease, opacity 0.3s ease;
-    box-shadow: 0 0 10px rgba(76, 138, 65, 0.6);
+    box-shadow: 0 0 10px rgba(35, 82, 44, 0.6);
 }
 
 .brp-nav-loading .brp-content {

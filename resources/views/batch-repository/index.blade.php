@@ -22,7 +22,7 @@
         <input type="text" name="batch_number" value="{{ $filters['batch_number'] ?? '' }}" placeholder="Search batch number..." autocomplete="off">
         <select name="status">
             <option value="">All Statuses</option>
-            <option value="draft" {{ ($filters['status'] ?? '') === 'draft' ? 'selected' : '' }} @if(optional(auth()->user())->role !== 'Admin') style="display:none;" @endif>Draft</option>
+            <option value="draft" {{ ($filters['status'] ?? '') === 'draft' ? 'selected' : '' }} @if(!in_array(optional(auth()->user())->role, ['Admin', 'System Administrator', 'Super Admin'], true)) style="display:none;" @endif>Draft</option>
             <option value="submitted" {{ ($filters['status'] ?? '') === 'submitted' ? 'selected' : '' }}>Waiting Supervisor</option>
             <option value="waiting_manager" {{ ($filters['status'] ?? '') === 'waiting_manager' ? 'selected' : '' }}>Waiting Manager</option>
             <option value="released" {{ ($filters['status'] ?? '') === 'released' ? 'selected' : '' }}>Released</option>

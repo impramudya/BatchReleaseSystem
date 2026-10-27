@@ -337,7 +337,7 @@
     border: 1px solid #bae6fd;
 }
 .brp-stat-green {
-    background: #edf5e9;
+    background: #EBF2EC;
     color: #2d5a27;
     border: 1px solid #d4e7cd;
 }
@@ -413,7 +413,7 @@
     background: #d97706;
 }
 .seg-released {
-    background: #4c8a41;
+    background: #23522C;
 }
 .seg-rejected {
     background: #dc2626;
@@ -453,7 +453,7 @@
     background: #d97706;
 }
 .brp-legend-dot.seg-released {
-    background: #4c8a41;
+    background: #23522C;
 }
 .brp-legend-dot.seg-rejected {
     background: #dc2626;
@@ -528,9 +528,9 @@
 
 /* Released */
 .brp-table .brp-status-badge.brp-status-released {
-    background: #4c8a41 !important;
+    background: #23522C !important;
     color: #ffffff !important;
-    border-color: #4c8a41 !important;
+    border-color: #23522C !important;
 }
 
 /* ---------- Year Statistics Select ---------- */

@@ -21,8 +21,8 @@ class BatchRepositoryController extends Controller
             ->filter($filters)
             ->with(['product', 'productionLine.parent', 'supervisor', 'manager', 'creator']);
 
-        // Draft cuma untuk Admin — Supervisor/Manager belum perlu lihat batch yang belum disubmit.
-        if (optional($request->user())->role !== 'Admin') {
+        // Draft cuma untuk Admin & System Administrator — Supervisor/Manager belum perlu lihat batch yang belum disubmit.
+        if (!in_array(optional($request->user())->role, ['Admin', 'System Administrator', 'Super Admin'], true)) {
             $query->where('status', '!=', 'draft');
         }
 
@@ -50,7 +50,7 @@ class BatchRepositoryController extends Controller
 
     public function show(Batch $batch, Request $request)
     {
-        if ($batch->status === 'draft' && optional($request->user())->role !== 'Admin') {
+        if ($batch->status === 'draft' && !in_array(optional($request->user())->role, ['Admin', 'System Administrator', 'Super Admin'], true)) {
             abort(403, 'Drafts can only be viewed by an Admin.');
         }
 
@@ -72,7 +72,7 @@ class BatchRepositoryController extends Controller
     public function exportExcel(Request $request)
     {
         $filters = $request->only(['batch_number', 'product_code', 'status', 'line_code', 'date_from', 'date_to']);
-        $hideDraft = optional($request->user())->role !== 'Admin';
+        $hideDraft = !in_array(optional($request->user())->role, ['Admin', 'System Administrator', 'Super Admin'], true);
 
         return Excel::download(
             new BatchRepositoryExport($filters, $hideDraft),
@@ -88,7 +88,7 @@ class BatchRepositoryController extends Controller
             ->filter($filters)
             ->with(['product', 'supervisor', 'manager', 'creator']);
 
-        if (optional($request->user())->role !== 'Admin') {
+        if (!in_array(optional($request->user())->role, ['Admin', 'System Administrator', 'Super Admin'], true)) {
             $query->where('status', '!=', 'draft');
         }
 

@@ -1,0 +1,71 @@
+/* ==========================================================================
+   BatchReleasePro - 404 Error Page (Organic Wave Kalbe Pharmacy Green Theme)
+   Senada dengan Landing & Auth Canvas
+   ========================================================================== */
+
+.brp-404-number {
+    font-family: 'Plus Jakarta Sans', sans-serif;
+    font-size: 5.5rem;
+    font-weight: 800;
+    line-height: 1;
+    color: var(--primary-kalbe);
+    letter-spacing: -0.04em;
+    margin-bottom: 0.5rem;
+    display: inline-block;
+    background: linear-gradient(135deg, #1C4423 0%, #23522C 50%, #5E9367 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+}
+
+.brp-404-actions {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    margin-top: 2rem;
+    width: 100%;
+}
+
+.brp-btn-outline {
+    flex: 1;
+    height: 46px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    background-color: transparent;
+    color: var(--primary-kalbe);
+    font-family: inherit;
+    font-size: 0.92rem;
+    font-weight: 600;
+    border: 1.5px solid var(--primary-kalbe);
+    border-radius: 8px;
+    text-decoration: none;
+    transition: all 0.15s ease;
+}
+
+.brp-btn-outline:hover {
+    background-color: rgba(35, 82, 44, 0.06);
+    color: var(--primary-kalbe-hover);
+}
+
+.brp-btn-solid {
+    flex: 1;
+    height: 46px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    background-color: var(--primary-kalbe);
+    color: var(--white);
+    font-family: inherit;
+    font-size: 0.92rem;
+    font-weight: 600;
+    border-radius: 8px;
+    text-decoration: none;
+    box-shadow: 0 4px 12px rgba(35, 82, 44, 0.25);
+    transition: all 0.15s ease;
+}
+
+.brp-btn-solid:hover {
+    background-color: var(--primary-kalbe-hover);
+    box-shadow: 0 6px 16px rgba(35, 82, 44, 0.35);
+    transform: translateY(-1px);
+}

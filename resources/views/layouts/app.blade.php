@@ -135,6 +135,11 @@
                         Product Master
                     </a>
 
+                    <a href="{{ route('category-master.index') }}" class="brp-nav-link {{ request()->routeIs('category-master.*') ? 'is-active' : '' }}">
+                        <svg class="brp-icon" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="3" y="3" width="6" height="6" rx="1"/><rect x="11" y="3" width="6" height="6" rx="1"/><rect x="3" y="11" width="6" height="6" rx="1"/><rect x="11" y="11" width="6" height="6" rx="1"/></svg>
+                        Category Master
+                    </a>
+
                     @php
                         $currentLineCode = optional(request()->route('line'))->code;
                         $isChecklistRoute = request()->routeIs('checklist-config.*');
