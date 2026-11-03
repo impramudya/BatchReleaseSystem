@@ -16,6 +16,7 @@ use App\Http\Controllers\BatchRepositoryController;
 use App\Http\Controllers\TaskApprovalController;
 use App\Http\Controllers\AuditTrailController;
 use App\Http\Controllers\NotificationController;
+use App\Http\Controllers\SopConfigController;
 
 Route::middleware('guest')->group(function () {
     Route::get('/login', [LoginController::class, 'showLoginForm'])->name('login');
@@ -46,6 +47,10 @@ Route::middleware('auth')->group(function () {
         Route::delete('/user-management/{user}', [UserManagementController::class, 'destroy'])->name('user-management.destroy');
         Route::post('/user-management/{user}/reset-password', [UserManagementController::class, 'resetPassword'])->name('user-management.reset-password');
         Route::post('/user-management/{user}/unlock', [UserManagementController::class, 'unlock'])->name('user-management.unlock');
+
+        // SOP Configuration (System Administrator only)
+        Route::get('/sop-config', [SopConfigController::class, 'index'])->name('sop-config.index');
+        Route::put('/sop-config', [SopConfigController::class, 'update'])->name('sop-config.update');
 
         // Master Data (Product Master & Checklist Config)
         Route::get('/product-master', [ProductMasterController::class, 'index'])->name('product-master.index');

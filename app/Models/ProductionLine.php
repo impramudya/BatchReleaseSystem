@@ -15,6 +15,7 @@ class ProductionLine extends Model
         'parent_id',
         'code',
         'name',
+        'sop_number',
         'order_no',
     ];
 

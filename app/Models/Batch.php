@@ -17,6 +17,7 @@ class Batch extends Model
         'manufacturer',
         'production_type',
         'production_line_id',
+        'sop_number',
         'batch_date',
         'supervisor_id',
         'manager_id',

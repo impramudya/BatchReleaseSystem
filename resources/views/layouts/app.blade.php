@@ -213,6 +213,16 @@
                     User Management
                 </a>
                 @endif
+
+                @if ($isSuperAdmin)
+                <a href="{{ route('sop-config.index') }}" class="brp-nav-link {{ request()->routeIs('sop-config.*') ? 'is-active' : '' }}">
+                    <svg class="brp-icon" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5">
+                        <path d="M4 3.5h9l3 3v10H4z"/>
+                        <path d="M7 8h6M7 11h6M7 14h4"/>
+                    </svg>
+                    SOP Configuration
+                </a>
+                @endif
             </div>
             @endif
 
@@ -325,21 +335,24 @@
             const markAllBtn = document.getElementById('notif-mark-all');
             if (!trigger) return;
 
-            const csrfToken = document.querySelector('meta[name="csrf-token"]') ? .content;
+            const csrfMeta = document.querySelector('meta[name="csrf-token"]');
+            const csrfToken = csrfMeta ? csrfMeta.content : '';
 
             function escapeHtml(str) {
+                if (!str) return '';
                 const div = document.createElement('div');
                 div.textContent = str;
                 return div.innerHTML;
             }
 
             function renderNotifications(notifications) {
-                if (!notifications.length) {
+                if (!list) return;
+                if (!notifications || !notifications.length) {
                     list.innerHTML = '<p class="brp-notif-empty">No notifications yet.</p>';
                     return;
                 }
                 list.innerHTML = notifications.map(function(n) {
-                    return '<a href="' + n.url + '" data-id="' + n.id + '" class="brp-notif-item' + (n.is_read ? '' : ' is-unread') + '">' +
+                    return '<a href="' + (n.url || '#') + '" data-id="' + n.id + '" class="brp-notif-item' + (n.is_read ? '' : ' is-unread') + '">' +
                         '<p class="brp-notif-title">' + escapeHtml(n.title) + '</p>' +
                         '<p class="brp-notif-message">' + escapeHtml(n.message) + '</p>' +
                         '<p class="brp-notif-time">' + escapeHtml(n.time) + '</p>' +
@@ -357,54 +370,65 @@
                         return res.json();
                     })
                     .then(function(data) {
-                        renderNotifications(data.notifications);
-                        dot.style.display = data.unread_count > 0 ? 'block' : 'none';
+                        renderNotifications(data.notifications || []);
+                        if (dot) {
+                            dot.style.display = (data.unread_count && data.unread_count > 0) ? 'block' : 'none';
+                        }
                     })
-                    .catch(function() {
-                        list.innerHTML = '<p class="brp-notif-empty">Failed to load notifications.</p>';
+                    .catch(function(err) {
+                        console.error('Failed to load notifications:', err);
+                        if (list) list.innerHTML = '<p class="brp-notif-empty">Failed to load notifications.</p>';
                     });
             }
 
             trigger.addEventListener('click', function(e) {
                 e.stopPropagation();
+                if (!dropdown) return;
                 const isOpen = dropdown.classList.toggle('is-open');
                 trigger.setAttribute('aria-expanded', isOpen ? 'true' : 'false');
                 if (isOpen) loadNotifications();
             });
 
             document.addEventListener('click', function(e) {
-                if (!dropdown.contains(e.target) && e.target !== trigger) {
+                if (dropdown && !dropdown.contains(e.target) && !trigger.contains(e.target)) {
                     dropdown.classList.remove('is-open');
+                    trigger.setAttribute('aria-expanded', 'false');
                 }
             });
 
-            list.addEventListener('click', function(e) {
-                const item = e.target.closest('.brp-notif-item');
-                if (!item) return;
-                fetch('/notifications/' + item.dataset.id + '/read', {
-                    method: 'POST',
-                    headers: {
-                        'X-CSRF-TOKEN': csrfToken,
-                        'Accept': 'application/json'
-                    }
+            if (list) {
+                list.addEventListener('click', function(e) {
+                    const item = e.target.closest('.brp-notif-item');
+                    if (!item || !item.dataset.id) return;
+                    fetch('/notifications/' + item.dataset.id + '/read', {
+                        method: 'POST',
+                        keepalive: true,
+                        headers: {
+                            'X-CSRF-TOKEN': csrfToken,
+                            'Accept': 'application/json'
+                        }
+                    });
                 });
-            });
+            }
 
-            markAllBtn?.addEventListener('click', function() {
-                fetch('{{ route('notifications.read-all') }}', {
-                    method: 'POST',
-                    headers: {
-                        'X-CSRF-TOKEN': csrfToken,
-                        'Accept': 'application/json'
-                    }
-                }).then(loadNotifications);
-            });
-
+            if (markAllBtn) {
+                markAllBtn.addEventListener('click', function(e) {
+                    e.preventDefault();
+                    fetch('{{ route('notifications.read-all') }}', {
+                        method: 'POST',
+                        headers: {
+                            'X-CSRF-TOKEN': csrfToken,
+                            'Accept': 'application/json'
+                        }
+                    }).then(function() {
+                        loadNotifications();
+                    });
+                });
+            }
 
             loadNotifications();
             setInterval(loadNotifications, 30000);
         })();
-
     </script>
 
     <style>

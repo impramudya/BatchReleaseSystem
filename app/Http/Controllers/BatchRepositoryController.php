@@ -259,12 +259,12 @@ class BatchRepositoryController extends Controller
 
         $lineCode = $batch->productionLine->code ?? null;
 
-        $sopCode = match ($lineCode) {
+        $sopCode = $batch->sop_number ?: ($batch->productionLine?->sop_number ?: match ($lineCode) {
             'inhouse_bottling' => 'SOP-QA-G012.06L2',
             'inhouse_stripping' => 'SOP-QA-G012.06L1',
             'toll_out' => 'SOP-QA-G012.06L3',
             default => 'SOP-QA-G012.06',
-        };
+        });
 
         $formTitle = match ($lineCode) {
             'inhouse_bottling' => 'FORM EVALUASI PELULUSAN PRODUK JADI (BOTTLING)',

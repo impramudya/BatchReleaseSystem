@@ -124,13 +124,22 @@ class BatchFormController extends Controller
         $supervisorUser = User::find($validated['supervisor_id']);
         $managerUser = User::find($validated['manager_id']);
 
-        DB::transaction(function () use ($validated, $productionType, $valReport, $currentUser, $supervisorUser, $managerUser) {
+        $lineModel = ProductionLine::find($validated['production_line_id']);
+        $snapshotSopNumber = $lineModel?->sop_number ?: match ($lineModel?->code) {
+            'inhouse_bottling' => 'SOP-QA-G012.06L2',
+            'inhouse_stripping' => 'SOP-QA-G012.06L1',
+            'toll_out' => 'SOP-QA-G012.06L3',
+            default => 'SOP-QA-G012.06',
+        };
+
+        DB::transaction(function () use ($validated, $productionType, $valReport, $currentUser, $supervisorUser, $managerUser, $snapshotSopNumber) {
             $batch = Batch::create([
                 'product_id' => $validated['product_id'],
                 'batch_number' => $validated['batch_number'],
                 'manufacturer' => $validated['manufacturer'],
                 'production_type' => $productionType,
                 'production_line_id' => $validated['production_line_id'],
+                'sop_number' => $snapshotSopNumber,
                 'batch_date' => $validated['batch_date'],
                 'supervisor_id' => $validated['supervisor_id'],
                 'supervisor_name' => $supervisorUser?->name,
@@ -249,12 +258,24 @@ class BatchFormController extends Controller
                 default => ($isReopened ? 'reopened' : 'draft'),
             };
 
+            $sopNumber = $batch->sop_number;
+            if (! $sopNumber) {
+                $lineModel = ProductionLine::find($validated['production_line_id']);
+                $sopNumber = $lineModel?->sop_number ?: match ($lineModel?->code) {
+                    'inhouse_bottling' => 'SOP-QA-G012.06L2',
+                    'inhouse_stripping' => 'SOP-QA-G012.06L1',
+                    'toll_out' => 'SOP-QA-G012.06L3',
+                    default => 'SOP-QA-G012.06',
+                };
+            }
+
             $batch->update([
                 'product_id' => $validated['product_id'],
                 'batch_number' => $validated['batch_number'],
                 'manufacturer' => $validated['manufacturer'],
                 'production_type' => $productionType,
                 'production_line_id' => $validated['production_line_id'],
+                'sop_number' => $sopNumber,
                 'batch_date' => $validated['batch_date'],
                 'supervisor_id' => $validated['supervisor_id'],
                 'supervisor_name' => $supervisorUser?->name,

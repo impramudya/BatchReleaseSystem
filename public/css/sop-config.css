@@ -1,0 +1,169 @@
+/* ==========================================================================
+   SOP Configuration Stylesheet
+   Corporate & Dark Mode Ready
+   ========================================================================== */
+
+.sop-config-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.02);
+    overflow: hidden;
+    margin-bottom: 2rem;
+}
+
+.sop-config-header {
+    padding: 1.25rem 1.5rem;
+    border-bottom: 1px solid var(--border);
+}
+
+.sop-config-title {
+    margin: 0;
+    font-size: 1.1rem;
+    font-weight: 600;
+    color: var(--text-primary);
+}
+
+.sop-config-sub {
+    margin: 0.35rem 0 0 0;
+    font-size: 0.85rem;
+    color: var(--text-secondary);
+}
+
+.sop-table {
+    width: 100%;
+    border-collapse: collapse;
+}
+
+.sop-table th {
+    padding: 0.85rem 1.5rem;
+    text-align: left;
+    font-size: 0.78rem;
+    font-weight: 600;
+    color: var(--text-secondary);
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    background: var(--bg-main);
+    border-bottom: 1px solid var(--border);
+}
+
+.sop-table td {
+    padding: 1.1rem 1.5rem;
+    border-bottom: 1px solid var(--border);
+    vertical-align: middle;
+}
+
+.sop-table tr:last-child td {
+    border-bottom: none;
+}
+
+.sop-line-name {
+    font-weight: 600;
+    font-size: 0.92rem;
+    color: var(--text-primary);
+}
+
+.sop-line-code {
+    display: inline-block;
+    font-family: monospace;
+    font-size: 0.78rem;
+    color: var(--text-secondary);
+    background: var(--bg-main);
+    padding: 0.15rem 0.45rem;
+    border-radius: 4px;
+    border: 1px solid var(--border);
+    margin-top: 0.25rem;
+}
+
+.sop-input {
+    width: 100%;
+    max-width: 320px;
+    box-sizing: border-box;
+    padding: 0.6rem 0.8rem;
+    font-size: 0.88rem;
+    font-family: inherit;
+    font-weight: 500;
+    color: var(--text-primary);
+    background: var(--bg-main);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.sop-input:focus {
+    outline: none;
+    border-color: var(--primary);
+    box-shadow: 0 0 0 3px rgba(35, 82, 44, 0.18);
+}
+
+.sop-preview-box {
+    font-family: "DejaVu Sans", sans-serif;
+    font-size: 0.8rem;
+    color: var(--text-secondary);
+    background: var(--bg-main);
+    padding: 0.45rem 0.75rem;
+    border-radius: 4px;
+    border: 1px dashed var(--border);
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+}
+
+.sop-preview-text {
+    font-weight: 600;
+    color: var(--text-primary);
+}
+
+.sop-actions {
+    display: flex;
+    justify-content: flex-end;
+    padding: 1.25rem 1.5rem;
+    background: var(--surface);
+    border-top: 1px solid var(--border);
+}
+
+.sop-btn-save {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.65rem 1.3rem;
+    background: #23522C;
+    border: 1px solid #23522C;
+    border-radius: 6px;
+    color: #ffffff;
+    font-family: "Poppins", sans-serif;
+    font-size: 0.88rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background 0.15s ease;
+}
+
+.sop-btn-save:hover {
+    background: #1A3E21;
+}
+
+.sop-alert-success {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    background: #e8f5e9;
+    border: 1px solid #a5d6a7;
+    color: #1b5e20;
+    padding: 0.85rem 1.25rem;
+    border-radius: 6px;
+    margin-bottom: 1.25rem;
+    font-size: 0.88rem;
+}
+
+html.dark .sop-alert-success {
+    background: #192e1f;
+    border-color: #275232;
+    color: #81c784;
+}
+
+@media (max-width: 768px) {
+    .sop-table th:nth-child(3),
+    .sop-table td:nth-child(3) {
+        display: none;
+    }
+}
