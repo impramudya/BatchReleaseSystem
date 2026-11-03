@@ -14,13 +14,13 @@
         <div id="tap-toast-popup" class="tap-toast-popup {{ session('error') ? 'is-error' : 'is-success' }}" role="alert">
             <div class="tap-toast-icon">
                 @if (session('error'))
-                    <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2">
+                    <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" width="20" height="20" style="width:20px;height:20px;flex-shrink:0;">
                         <circle cx="10" cy="10" r="8"></circle>
                         <line x1="10" y1="6" x2="10" y2="10"></line>
                         <line x1="10" y1="14" x2="10.01" y2="14"></line>
                     </svg>
                 @else
-                    <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2.5">
+                    <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2.5" width="20" height="20" style="width:20px;height:20px;flex-shrink:0;">
                         <path d="M4 10.5l4 4 8-9"></path>
                     </svg>
                 @endif
@@ -29,9 +29,19 @@
                 <span class="tap-toast-title">{{ session('error') ? 'Action Notice' : 'Success' }}</span>
                 <span class="tap-toast-message">{{ session('status') ?? session('error') }}</span>
             </div>
-            <button type="button" class="tap-toast-close" id="tap-toast-close" aria-label="Close">&times;</button>
-            <div class="tap-toast-progress"></div>
+            <button type="button" class="tap-toast-close" id="tap-toast-close" aria-label="Close" onclick="this.closest('.tap-toast-popup').remove();">&times;</button>
         </div>
+        <script>
+            setTimeout(function() {
+                var toast = document.getElementById('tap-toast-popup');
+                if (toast) {
+                    toast.style.transition = 'opacity 0.35s ease, transform 0.35s ease';
+                    toast.style.opacity = '0';
+                    toast.style.transform = 'translateY(-12px)';
+                    setTimeout(function() { toast.remove(); }, 350);
+                }
+            }, 4500);
+        </script>
     @endif
 
     <div class="tap-stats">

@@ -99,11 +99,22 @@
                 batchForm.appendChild(hidden);
             }
 
-            const actionButtons = batchForm.querySelectorAll(".bfm-actions button[type='submit']");
+            const actionButtons = batchForm.querySelectorAll(".bfm-actions button[type='submit'], .bfm-btn-primary");
             actionButtons.forEach(function (btn) {
                 btn.disabled = true;
                 btn.style.opacity = "0.7";
                 btn.style.cursor = "not-allowed";
+            });
+        });
+
+        window.addEventListener("pageshow", function () {
+            isSubmitting = false;
+            submitAction = null;
+            const actionButtons = batchForm.querySelectorAll(".bfm-actions button, button[type='submit']");
+            actionButtons.forEach(function (btn) {
+                btn.disabled = false;
+                btn.style.opacity = "";
+                btn.style.cursor = "";
             });
         });
     }

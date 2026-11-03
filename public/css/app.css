@@ -760,7 +760,8 @@ html.dark .brp-btn-secondary:hover {
 .brp-badge-waiting,
 .brp-badge-submitted,
 .brp-badge-waiting_supervisor,
-.brp-badge-waiting_manager {
+.brp-badge-waiting_manager,
+.brp-badge-reopened {
     background-color: transparent !important;
     color: #d97706 !important;
 }
@@ -779,7 +780,8 @@ html.dark .brp-badge-draft {
 html.dark .brp-badge-waiting,
 html.dark .brp-badge-submitted,
 html.dark .brp-badge-waiting_supervisor,
-html.dark .brp-badge-waiting_manager {
+html.dark .brp-badge-waiting_manager,
+html.dark .brp-badge-reopened {
     color: #fbbf24 !important;
 }
 html.dark .brp-badge-released {

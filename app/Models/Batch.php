@@ -167,6 +167,7 @@ class Batch extends Model
             'draft' => 'Draft',
             'submitted' => 'Waiting Supervisor',
             'waiting_manager' => 'Waiting Manager',
+            'reopened' => 'Reopened for Revision',
             'released' => 'Released',
             'rejected' => 'Rejected',
             default => ucfirst($this->status),
@@ -178,6 +179,7 @@ class Batch extends Model
         return match ($this->status) {
             'draft' => 'brp-badge brp-badge-draft',
             'submitted', 'waiting_manager' => 'brp-badge brp-badge-waiting',
+            'reopened' => 'brp-badge brp-badge-reopened',
             'released' => 'brp-badge brp-badge-released',
             'rejected' => 'brp-badge brp-badge-rejected',
             default => 'brp-badge',

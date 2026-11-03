@@ -1,4 +1,4 @@
-/* ---------- Flash ---------- */
+/* ---------- Flash & Toast ---------- */
 .tap-flash {
     margin-bottom: 1rem;
     padding: 0.7rem 1rem;
@@ -7,6 +7,81 @@
     background: #EBF2EC;
     border: 1px solid #d4e7cd;
     color: #1A3E21;
+}
+
+.tap-toast-popup {
+    position: fixed;
+    top: 1.5rem;
+    right: 1.5rem;
+    z-index: 9999;
+    display: flex;
+    align-items: center;
+    gap: 0.85rem;
+    padding: 0.85rem 1.25rem;
+    border-radius: 8px;
+    background: #1b7a3a;
+    border: 1px solid #166534;
+    color: #ffffff;
+    box-shadow: 0 10px 25px rgba(0, 0, 0, 0.18);
+    max-width: 400px;
+    animation: tapToastSlideIn 0.3s ease-out;
+}
+.tap-toast-popup.is-error {
+    background: #dc2626;
+    border-color: #b91c1c;
+    color: #ffffff;
+}
+.tap-toast-icon {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+}
+.tap-toast-icon svg {
+    width: 20px !important;
+    height: 20px !important;
+    max-width: 20px !important;
+    max-height: 20px !important;
+    stroke: #ffffff !important;
+}
+.tap-toast-content {
+    display: flex;
+    flex-direction: column;
+    gap: 0.15rem;
+    flex: 1;
+}
+.tap-toast-title {
+    font-size: 0.85rem;
+    font-weight: 600;
+    color: #ffffff;
+}
+.tap-toast-message {
+    font-size: 0.8rem;
+    color: rgba(255, 255, 255, 0.92);
+}
+.tap-toast-close {
+    background: none;
+    border: none;
+    font-size: 1.3rem;
+    line-height: 1;
+    color: #ffffff;
+    cursor: pointer;
+    padding: 0.2rem 0.4rem;
+    opacity: 0.8;
+}
+.tap-toast-close:hover {
+    opacity: 1;
+}
+
+@keyframes tapToastSlideIn {
+    from {
+        transform: translateY(-16px);
+        opacity: 0;
+    }
+    to {
+        transform: translateY(0);
+        opacity: 1;
+    }
 }
 
 /* ---------- Stat cards ---------- */
@@ -149,7 +224,7 @@ html.dark .tap-btn-outline:hover {
     display: none;
     position: fixed;
     inset: 0;
-    background: rgba(16, 28, 44, 0.65);
+    background: rgba(0, 0, 0, 0.65);
     align-items: center;
     justify-content: center;
     z-index: 100;
@@ -228,7 +303,8 @@ html.dark .tap-btn-outline:hover {
     padding: 0.85rem;
 }
 html.dark .tap-field-group {
-    background: #1e293b;
+    background: #141815;
+    border-color: #2f3832;
 }
 .tap-label-strong {
     display: block;
@@ -277,15 +353,17 @@ html.dark .tap-field-group {
     color: var(--text-primary);
 }
 html.dark .tap-inner-table th {
-    background: #334155;
-    border-color: #475569;
+    background: #1e2320;
+    border-color: #2f3832;
+    color: #e8ede9;
 }
 .tap-inner-table td {
     padding: 0.3rem 0.3rem;
     border: 1px solid #cbd5e1;
 }
 html.dark .tap-inner-table td {
-    border-color: #475569;
+    border-color: #2f3832;
+    background: #141815;
 }
 .tap-input-sm {
     width: 100%;

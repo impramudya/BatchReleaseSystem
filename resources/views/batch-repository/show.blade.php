@@ -30,6 +30,27 @@
                     {{ $batch->status === 'rejected' ? 'Edit & Resubmit' : 'Edit Draft' }}
                 </a>
             @endif
+            @if ($batch->status === 'reopened' && (optional(auth()->user())->role === 'Supervisor' || in_array(optional(auth()->user())->role, ['Admin', 'System Administrator', 'Super Admin'], true)))
+                <a href="{{ route('batch-form.edit', $batch) }}" class="brp-btn-outline" style="border-color: #d97706; color: #d97706; font-weight: 600;">
+                    Edit Revision
+                </a>
+            @endif
+            @if ($batch->status === 'waiting_manager' && (optional(auth()->user())->role === 'Manager' || in_array(optional(auth()->user())->role, ['Admin', 'System Administrator', 'Super Admin'], true)) && ($batch->manager_id == auth()->id() || in_array(optional(auth()->user())->role, ['Admin', 'System Administrator', 'Super Admin'], true)))
+                <form action="{{ route('task-approval.approve', $batch) }}" method="POST" style="display:inline;" onsubmit="return confirm('Approve and officially release this batch?');">
+                    @csrf
+                    <button type="submit" class="brp-btn-primary" style="cursor: pointer; background: #23522C; border-color: #23522C;">
+                        Approve & Release
+                    </button>
+                </form>
+            @endif
+            @if ($batch->status === 'released' && in_array(optional(auth()->user())->role, ['Manager', 'System Administrator', 'Super Admin'], true))
+                <button type="button" class="brp-btn-outline" id="btn-open-reopen-modal" onclick="var m=document.getElementById('modal-reopen-batch'); if(m) m.style.display='flex';" style="border-color: #d97706; color: #d97706; font-weight: 600; cursor: pointer;">
+                    <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" style="width:14px;height:14px;display:inline-block;vertical-align:middle;margin-right:4px;">
+                        <path d="M4 10a6 6 0 1 1 1.76 4.24L3 17m0-4.5h4.5M3 17V12.5"/>
+                    </svg>
+                    Reopen for Revision
+                </button>
+            @endif
             <a href="{{ route('batch-repository.pdf', $batch) }}" target="_blank" class="brp-btn-outline">View PDF</a>
             <a href="{{ route('batch-repository.pdf-download', $batch) }}" class="brp-btn-primary">Download PDF</a>
         </div>
@@ -223,26 +244,108 @@
             @if ($batch->approvals->isEmpty())
                 <p class="bfm-empty">This batch is currently in draft and has not entered the approval workflow.</p>
             @else
-                <div class="brp-approval-cards">
-                    @foreach ($batch->approvals as $approval)
-                        <div class="brp-approval-card">
-                            <span class="brp-approval-role">{{ $approval->stepLabel() }}</span>
-                            <p class="brp-approval-name">{{ $approval->user->name ?? '—' }}</p>
-                            <p class="brp-approval-time">
-                                {{ $approval->acted_at?->format('d M Y, H:i') ?? '— Pending —' }}
-                            </p>
-                            <span class="brp-approval-badge brp-approval-{{ $approval->status }}">
-                                @if ($approval->status === 'approved') Approved
-                                @elseif ($approval->status === 'rejected') Rejected
-                                @else Waiting
+                @php
+                    $rounds = [];
+                    foreach ($batch->approvals as $appr) {
+                        $r = $appr->order_no <= 3 ? 1 : (int) ceil(($appr->order_no - 3) / 2) + 1;
+                        $rounds[$r][$appr->step] = $appr;
+                    }
+                @endphp
+
+                <div class="brp-approval-history-wrap">
+                    @foreach ($rounds as $r => $steps)
+                        <div class="brp-approval-round-block">
+                            <div class="brp-approval-round-header">
+                                <span class="brp-round-title">
+                                    @if ($r === 1)
+                                        Initial Approval
+                                    @else
+                                        Re-Approval (Revision {{ $r - 1 }})
+                                    @endif
+                                </span>
+                            </div>
+
+                            <div class="brp-approval-cards">
+                                {{-- 1. ADMIN / QA --}}
+                                @if (isset($steps['admin']))
+                                    @php $approval = $steps['admin']; @endphp
+                                    <div class="brp-approval-card">
+                                        <span class="brp-approval-role">ADMIN / QA</span>
+                                        <p class="brp-approval-name">{{ $approval->user_display_name ?? '—' }}</p>
+                                        <p class="brp-approval-time">
+                                            {{ $approval->acted_at?->format('d M Y, H:i') ?? '— Pending —' }}
+                                        </p>
+                                        <span class="brp-approval-badge brp-approval-{{ $approval->status }}">
+                                            @if ($approval->status === 'approved') Approved
+                                            @elseif ($approval->status === 'rejected') Rejected
+                                            @else Waiting
+                                            @endif
+                                        </span>
+                                        @if ($approval->note)
+                                            <div class="brp-approval-note">
+                                                <strong>Remarks by Admin</strong>
+                                                <p>{{ $approval->note }}</p>
+                                            </div>
+                                        @endif
+                                    </div>
+                                @else
+                                    <div class="brp-approval-card brp-approval-empty-step">
+                                        <div>
+                                            <span class="brp-approval-role">ADMIN / QA</span>
+                                            <p class="brp-approval-name" style="color: var(--text-muted); font-weight: 400; font-style: italic; margin-top: 0.3rem;">Not required for revision</p>
+                                        </div>
+                                        <span class="brp-approval-badge" style="background: transparent !important; color: var(--text-muted) !important; border: 1px dashed var(--border) !important; width: fit-content;">N/A</span>
+                                    </div>
                                 @endif
-                            </span>
-                            @if ($approval->note)
-                                <div class="brp-approval-note">
-                                    <strong>Remarks by {{ $approval->stepLabel() }}</strong>
-                                    <p>{{ $approval->note }}</p>
-                                </div>
-                            @endif
+
+                                {{-- 2. SUPERVISOR --}}
+                                @if (isset($steps['supervisor']))
+                                    @php $approval = $steps['supervisor']; @endphp
+                                    <div class="brp-approval-card">
+                                        <span class="brp-approval-role">SUPERVISOR</span>
+                                        <p class="brp-approval-name">{{ $approval->user_display_name ?? '—' }}</p>
+                                        <p class="brp-approval-time">
+                                            {{ $approval->acted_at?->format('d M Y, H:i') ?? '— Pending —' }}
+                                        </p>
+                                        <span class="brp-approval-badge brp-approval-{{ $approval->status }}">
+                                            @if ($approval->status === 'approved') Approved
+                                            @elseif ($approval->status === 'rejected') Rejected
+                                            @else Waiting
+                                            @endif
+                                        </span>
+                                        @if ($approval->note)
+                                            <div class="brp-approval-note">
+                                                <strong>Remarks by Supervisor</strong>
+                                                <p>{{ $approval->note }}</p>
+                                            </div>
+                                        @endif
+                                    </div>
+                                @endif
+
+                                {{-- 3. MANAGER --}}
+                                @if (isset($steps['manager']))
+                                    @php $approval = $steps['manager']; @endphp
+                                    <div class="brp-approval-card">
+                                        <span class="brp-approval-role">MANAGER</span>
+                                        <p class="brp-approval-name">{{ $approval->user_display_name ?? '—' }}</p>
+                                        <p class="brp-approval-time">
+                                            {{ $approval->acted_at?->format('d M Y, H:i') ?? '— Pending —' }}
+                                        </p>
+                                        <span class="brp-approval-badge brp-approval-{{ $approval->status }}">
+                                            @if ($approval->status === 'approved') Approved
+                                            @elseif ($approval->status === 'rejected') Rejected
+                                            @else Waiting
+                                            @endif
+                                        </span>
+                                        @if ($approval->note)
+                                            <div class="brp-approval-note">
+                                                <strong>Remarks by Manager</strong>
+                                                <p>{{ $approval->note }}</p>
+                                            </div>
+                                        @endif
+                                    </div>
+                                @endif
+                            </div>
                         </div>
                     @endforeach
                 </div>
@@ -252,48 +355,90 @@
         {{-- ============ TAB: AUDIT TRAIL ============ --}}
         <div class="brp-tab-panel" data-tab-panel="audit-trail">
             <ul class="brp-timeline">
-                <li>
-                    <span class="brp-timeline-dot"></span>
-                    <div>
-                        <p class="brp-timeline-title">Batch initiated by {{ $batch->creator_display_name }}</p>
-                        <p class="brp-timeline-time">{{ $batch->created_at?->format('d M Y, H:i') }}</p>
-                    </div>
-                </li>
-                @foreach ($batch->approvals as $approval)
-                    @if ($approval->acted_at)
-                        <li>
-                            <span class="brp-timeline-dot brp-timeline-{{ $approval->status }}"></span>
-                            <div>
-                                <p class="brp-timeline-title">
-                                    {{ $approval->stepLabel() }}
-                                    @if ($approval->status === 'approved') approved this batch
-                                    @elseif ($approval->status === 'rejected') rejected this batch
-                                    @endif
-                                    ({{ $approval->user_display_name }})
-                                </p>
-                                <p class="brp-timeline-time">{{ $approval->acted_at->format('d M Y, H:i') }}</p>
-                                @if ($approval->note)
-                                    <p class="brp-timeline-note">{{ $approval->note }}</p>
-                                @endif
-                            </div>
-                        </li>
-                    @endif
-                @endforeach
-                @if ($batch->status === 'released')
+                @forelse ($timelineItems ?? [] as $item)
                     <li>
-                        <span class="brp-timeline-dot brp-timeline-approved"></span>
+                        <span class="brp-timeline-dot brp-timeline-{{ $item['status'] }}"></span>
                         <div>
-                            <p class="brp-timeline-title">Batch officially Released</p>
-                            <p class="brp-timeline-time">{{ $batch->released_at?->format('d M Y, H:i') }}</p>
+                            <p class="brp-timeline-title">{{ $item['title'] }}</p>
+                            <p class="brp-timeline-time">{{ $item['time'] ? \Carbon\Carbon::parse($item['time'])->format('d M Y, H:i') : '—' }}</p>
+                            @if (!empty($item['note']))
+                                <p class="brp-timeline-note">{{ $item['note'] }}</p>
+                            @endif
                         </div>
                     </li>
-                @endif
+                @empty
+                    <li class="bfm-empty">No audit trail records yet.</li>
+                @endforelse
             </ul>
         </div>
     </div>
+
+    @if ($batch->status === 'released' && in_array(optional(auth()->user())->role, ['Manager', 'System Administrator', 'Super Admin'], true))
+        <div id="modal-reopen-batch" class="tap-modal-overlay" style="display: none; position: fixed; inset: 0; background: rgba(0, 0, 0, 0.45); z-index: 999; align-items: center; justify-content: center;">
+            <div class="tap-modal" style="background: var(--surface); border: 1px solid var(--border); border-radius: 8px; width: 100%; max-width: 480px; box-shadow: 0 10px 25px rgba(0,0,0,0.15); overflow: hidden;">
+                <div class="tap-modal-header" style="display: flex; justify-content: space-between; align-items: center; padding: 1rem 1.4rem; border-bottom: 1px solid var(--border);">
+                    <h3 style="margin: 0; font-size: 1rem; font-weight: 600; color: var(--text-primary);">Reopen Batch for Revision</h3>
+                    <button type="button" id="btn-close-reopen-modal" onclick="var m=document.getElementById('modal-reopen-batch'); if(m) m.style.display='none';" style="background: none; border: none; font-size: 1.4rem; color: var(--text-secondary); cursor: pointer;">&times;</button>
+                </div>
+                <form action="{{ route('batch-repository.reopen', $batch) }}" method="POST">
+                    @csrf
+                    <div style="padding: 1.2rem 1.4rem;">
+                        <p style="font-size: 0.85rem; color: var(--text-secondary); margin-top: 0; margin-bottom: 1rem; line-height: 1.5;">
+                            You are reopening released batch <strong>#{{ $batch->batch_number }}</strong>. Supervisor will be able to edit this evaluation checklist and resubmit it for your re-approval.
+                        </p>
+                        <div class="bfm-field">
+                            <label for="reopen_reason" style="display:block; font-size:0.8rem; font-weight:600; margin-bottom:0.35rem; color: var(--text-primary);">
+                                Reason for Reopening <span style="color: #dc2626;">*</span>
+                            </label>
+                            <textarea id="reopen_reason" name="reason" rows="3" required placeholder="Specify what needs to be revised..."
+                                style="width: 100%; box-sizing: border-box; padding: 0.6rem; font-family: inherit; font-size: 0.85rem; border: 1px solid var(--border); border-radius: 6px; background: var(--surface); color: var(--text-primary);"></textarea>
+                        </div>
+                    </div>
+                    <div style="padding: 0.9rem 1.4rem; background: var(--bg-main); border-top: 1px solid var(--border); display: flex; justify-content: flex-end; gap: 0.6rem;">
+                        <button type="button" id="btn-cancel-reopen-modal" onclick="var m=document.getElementById('modal-reopen-batch'); if(m) m.style.display='none';" class="brp-btn-outline" style="cursor: pointer;">Cancel</button>
+                        <button type="submit" class="brp-btn-primary" style="background: #d97706; border-color: #d97706; cursor: pointer;">Confirm Reopen</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    @endif
 
 @endsection
 
 @push('scripts')
     <script src="{{ asset('js/batch-repository.js') }}" defer></script>
+    <script>
+        (function () {
+            function initReopenModal() {
+                const modal = document.getElementById('modal-reopen-batch');
+                const openBtn = document.getElementById('btn-open-reopen-modal');
+                const closeBtn = document.getElementById('btn-close-reopen-modal');
+                const cancelBtn = document.getElementById('btn-cancel-reopen-modal');
+
+                if (openBtn && modal) {
+                    openBtn.onclick = function () {
+                        modal.style.display = 'flex';
+                    };
+                }
+                function closeModal() {
+                    if (modal) modal.style.display = 'none';
+                }
+                if (closeBtn) closeBtn.onclick = closeModal;
+                if (cancelBtn) cancelBtn.onclick = closeModal;
+            }
+
+            if (document.readyState === 'loading') {
+                document.addEventListener('DOMContentLoaded', initReopenModal);
+            } else {
+                initReopenModal();
+            }
+
+            // Invalidate bfcache so Back/Forward browser navigation always reloads fresh state
+            window.addEventListener('pageshow', function (event) {
+                if (event.persisted) {
+                    window.location.reload();
+                }
+            });
+        })();
+    </script>
 @endpush

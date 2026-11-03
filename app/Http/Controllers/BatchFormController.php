@@ -21,6 +21,10 @@ class BatchFormController extends Controller
 {
     public function create(?ProductionLine $line = null)
     {
+        if (request()->user() && request()->user()->role === 'Supervisor') {
+            abort(403, 'Supervisor tidak memiliki akses untuk membuat batch baru.');
+        }
+
         if (! $line) {
             $fallback = ProductionLine::leaves()->orderBy('order_no')->first();
 
@@ -47,9 +51,22 @@ class BatchFormController extends Controller
         ]);
     }
 
-    public function edit(Batch $batch)
+    public function edit(Batch $batch, Request $request)
     {
-        abort_unless(in_array($batch->status, ['draft', 'rejected'], true), 403, 'Hanya batch berstatus draft atau rejected yang dapat diedit.');
+        abort_unless(
+            in_array($batch->status, ['draft', 'rejected', 'reopened'], true),
+            403,
+            'Hanya batch berstatus draft, rejected, atau reopened yang dapat diedit.'
+        );
+
+        $user = $request->user();
+        if ($user && $user->role === 'Supervisor') {
+            abort_unless(
+                in_array($batch->status, ['reopened', 'rejected'], true) && (int)$batch->supervisor_id === (int)$user->id,
+                403,
+                'Supervisor hanya dapat mengedit batch yang ditugaskan dan sedang dibuka untuk revisi atau ditolak.'
+            );
+        }
 
         $line = ProductionLine::findOrFail($batch->production_line_id);
         $this->loadLineChecklistTree($line);
@@ -82,6 +99,10 @@ class BatchFormController extends Controller
 
     public function store(Request $request): RedirectResponse
     {
+        if ($request->user() && $request->user()->role === 'Supervisor') {
+            abort(403, 'Supervisor tidak memiliki akses untuk membuat batch baru.');
+        }
+
         $validated = $this->validateBatchForm($request);
         $line = ProductionLine::findOrFail($validated['production_line_id']);
 
@@ -146,7 +167,20 @@ class BatchFormController extends Controller
 
     public function update(Request $request, Batch $batch): RedirectResponse
     {
-        abort_unless(in_array($batch->status, ['draft', 'rejected'], true), 403, 'Hanya batch berstatus draft atau rejected yang dapat diedit.');
+        abort_unless(
+            in_array($batch->status, ['draft', 'rejected', 'reopened'], true),
+            403,
+            'Hanya batch berstatus draft, rejected, atau reopened yang dapat diedit.'
+        );
+
+        $currentUser = $request->user();
+        if ($currentUser && $currentUser->role === 'Supervisor') {
+            abort_unless(
+                in_array($batch->status, ['reopened', 'rejected'], true) && (int)$batch->supervisor_id === (int)$currentUser->id,
+                403,
+                'Supervisor hanya dapat mengedit batch yang ditugaskan dan sedang dibuka untuk revisi atau ditolak.'
+            );
+        }
 
         $validated = $this->validateBatchForm($request, $batch->id);
         $line = ProductionLine::findOrFail($validated['production_line_id']);
@@ -165,11 +199,56 @@ class BatchFormController extends Controller
             $validated['nomor_laporan_validasi'] ?? null
         );
 
-        $currentUser = $request->user();
         $supervisorUser = User::find($validated['supervisor_id']);
         $managerUser = User::find($validated['manager_id']);
+        $isReopened = ($batch->status === 'reopened');
 
-        DB::transaction(function () use ($validated, $productionType, $valReport, $currentUser, $supervisorUser, $managerUser, $batch) {
+        $laporanPenyimpangan = $batch->laporan_penyimpangan ?? 'tidak';
+        $penyimpanganItems = $batch->penyimpangan_items ?? [['nomor' => 'N/A', 'status' => 'N/A']];
+        $changeControl = $batch->change_control ?? 'tidak';
+        $changeControlItems = $batch->change_control_items ?? [['nomor' => 'N/A', 'status' => 'N/A']];
+
+        if ($request->has('laporan_penyimpangan')) {
+            $laporanPenyimpangan = $request->input('laporan_penyimpangan');
+            $penyimpanganItems = $this->parseTableItems(
+                $laporanPenyimpangan,
+                (array) $request->input('penyimpangan_nomor', []),
+                (array) $request->input('penyimpangan_status', [])
+            );
+        }
+
+        if ($request->has('change_control')) {
+            $changeControl = $request->input('change_control');
+            $changeControlItems = $this->parseTableItems(
+                $changeControl,
+                (array) $request->input('change_control_nomor', []),
+                (array) $request->input('change_control_status', [])
+            );
+        }
+
+        $spvNote = filled($request->input('supervisor_note')) ? trim((string) $request->input('supervisor_note')) : null;
+
+        DB::transaction(function () use (
+            $validated,
+            $productionType,
+            $valReport,
+            $currentUser,
+            $supervisorUser,
+            $managerUser,
+            $batch,
+            $isReopened,
+            $request,
+            $laporanPenyimpangan,
+            $penyimpanganItems,
+            $changeControl,
+            $changeControlItems,
+            $spvNote
+        ) {
+            $statusToSet = match ($validated['action']) {
+                'submit' => ($isReopened ? 'waiting_manager' : 'submitted'),
+                default => ($isReopened ? 'reopened' : 'draft'),
+            };
+
             $batch->update([
                 'product_id' => $validated['product_id'],
                 'batch_number' => $validated['batch_number'],
@@ -186,11 +265,11 @@ class BatchFormController extends Controller
                 'batch_validasi' => $validated['batch_validasi'] ?? null,
                 'laporan_validasi' => $valReport['laporan'],
                 'nomor_laporan_validasi' => $valReport['nomor'],
-                'laporan_penyimpangan' => 'tidak',
-                'penyimpangan_items' => [['nomor' => 'N/A', 'status' => 'N/A']],
-                'change_control' => 'tidak',
-                'change_control_items' => [['nomor' => 'N/A', 'status' => 'N/A']],
-                'status' => $validated['action'] === 'submit' ? 'submitted' : 'draft',
+                'laporan_penyimpangan' => $laporanPenyimpangan,
+                'penyimpangan_items' => $penyimpanganItems,
+                'change_control' => $changeControl,
+                'change_control_items' => $changeControlItems,
+                'status' => $statusToSet,
             ]);
 
             $this->saveEvaluationAnswers($batch, $validated['answers'] ?? [], $validated['notes'] ?? []);
@@ -198,13 +277,72 @@ class BatchFormController extends Controller
             if ($validated['action'] === 'submit') {
                 $snapshot = $batch->generateChecklistSnapshot($validated['answers'] ?? [], $validated['notes'] ?? []);
                 $batch->update(['checklist_snapshot' => $snapshot]);
-                $this->syncApprovalsAndNotify($batch, $validated, $currentUser);
+
+                if ($isReopened) {
+                    $now = now();
+                    $maxOrder = (int) ($batch->approvals()->max('order_no') ?? 3);
+
+                    DB::table('batch_approvals')->insert([
+                        [
+                            'batch_id' => $batch->id,
+                            'step' => 'supervisor',
+                            'order_no' => $maxOrder + 1,
+                            'user_id' => $currentUser?->id,
+                            'user_name' => $currentUser?->name,
+                            'status' => 'approved',
+                            'note' => $spvNote,
+                            'acted_at' => $now,
+                            'created_at' => $now,
+                            'updated_at' => $now,
+                        ],
+                        [
+                            'batch_id' => $batch->id,
+                            'step' => 'manager',
+                            'order_no' => $maxOrder + 2,
+                            'user_id' => $validated['manager_id'],
+                            'user_name' => $managerUser?->name,
+                            'status' => 'pending',
+                            'note' => null,
+                            'acted_at' => null,
+                            'created_at' => $now,
+                            'updated_at' => $now,
+                        ],
+                    ]);
+
+                    \App\Models\ActivityLog::create([
+                        'user_id' => $currentUser?->id,
+                        'action' => 'revision_submit',
+                        'action_label' => 'Submit Revision',
+                        'target_type' => 'Batch',
+                        'target_id' => $batch->id,
+                        'details' => "Batch #{$batch->batch_number} revision submitted by Supervisor {$currentUser?->name} to Manager for approval.",
+                        'ip_address' => $request->ip(),
+                    ]);
+
+                    if ($managerUser) {
+                        try {
+                            $managerUser->notify(new \App\Notifications\BatchStatusNotification(
+                                $batch,
+                                "[Action Required] Batch #{$batch->batch_number} - Revision Re-Approval Required",
+                                "Batch #{$batch->batch_number} has been revised by Supervisor {$currentUser?->name} and is now awaiting your re-approval.",
+                                route('task-approval.index')
+                            ));
+                        } catch (\Throwable $e) {
+                            \Illuminate\Support\Facades\Log::error('Failed sending notification to manager: ' . $e->getMessage());
+                        }
+                    }
+                } else {
+                    $this->syncApprovalsAndNotify($batch, $validated, $currentUser);
+                }
             }
         });
 
-        $message = $validated['action'] === 'submit'
-            ? 'Evaluation form successfully submitted for Supervisor review.'
-            : 'Draft changes successfully saved.';
+        $message = match(true) {
+            $isReopened && $validated['action'] === 'submit' => 'Revisi batch berhasil disubmit ke Manager untuk approval ulang.',
+            $isReopened => 'Perubahan draft revisi berhasil disimpan.',
+            $validated['action'] === 'submit' => 'Form evaluasi berhasil disubmit ke Supervisor.',
+            default => 'Perubahan draft berhasil disimpan.',
+        };
 
         return redirect()->route('dashboard')->with('status', $message);
     }
@@ -260,10 +398,38 @@ class BatchFormController extends Controller
             'answers.*' => [Rule::in(['C', 'NC', 'NA'])],
             'notes' => ['nullable', 'array'],
             'notes.*' => ['nullable', 'string', 'max:65535'],
+            'laporan_penyimpangan' => ['nullable', Rule::in(['ada', 'tidak'])],
+            'penyimpangan_nomor' => ['nullable', 'array'],
+            'penyimpangan_status' => ['nullable', 'array'],
+            'change_control' => ['nullable', Rule::in(['ada', 'tidak'])],
+            'change_control_nomor' => ['nullable', 'array'],
+            'change_control_status' => ['nullable', 'array'],
+            'supervisor_note' => ['nullable', 'string', 'max:65535'],
         ], [
             'batch_validasi.required' => 'Pilihan Batch Validasi wajib dipilih sebelum submit.',
             'laporan_validasi.required' => 'Status Laporan Validasi wajib dipilih jika Batch Validasi bernilai Ya.',
         ]);
+    }
+
+    private function parseTableItems(string $hasItems, array $numbers, array $statuses): array
+    {
+        if ($hasItems === 'tidak') {
+            return [['nomor' => 'N/A', 'status' => 'N/A']];
+        }
+
+        $items = [];
+        foreach ($numbers as $idx => $nomor) {
+            $nomorVal = trim((string) $nomor);
+            $statusVal = trim((string) ($statuses[$idx] ?? ''));
+            if ($nomorVal !== '' || $statusVal !== '') {
+                $items[] = [
+                    'nomor' => $nomorVal !== '' ? $nomorVal : 'N/A',
+                    'status' => $statusVal !== '' ? $statusVal : 'N/A',
+                ];
+            }
+        }
+
+        return ! empty($items) ? $items : [['nomor' => 'N/A', 'status' => 'N/A']];
     }
 
     private function getActiveCheckableQuestionIds(int $lineId): Collection

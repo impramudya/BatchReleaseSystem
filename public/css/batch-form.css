@@ -71,14 +71,39 @@
 
 .bfm-badge-draft {
     font-family: "Poppins", sans-serif;
-    font-size: 0.7rem;
-    letter-spacing: 0.05em;
-    text-transform: uppercase;
+    font-size: 0.85rem;
     font-weight: 600;
-    color: #ffffff !important;
-    background: #64748b !important;
-    padding: 0.25rem 0.65rem;
+    color: #64748b !important;
+    background: transparent !important;
+    padding: 0 !important;
+    border: none !important;
+    border-radius: 0 !important;
+}
+
+.bfm-badge-reopened {
+    font-family: "Poppins", sans-serif;
+    font-size: 0.85rem;
+    font-weight: 600;
+    color: #d97706 !important;
+    background: transparent !important;
+    padding: 0 !important;
+    border: none !important;
+    border-radius: 0 !important;
+}
+
+html.dark .bfm-badge-draft {
+    color: #94a3b8 !important;
+}
+
+html.dark .bfm-badge-reopened {
+    color: #fbbf24 !important;
+}
+
+.bfm-sub-container {
+    background: var(--bg-main);
+    border: 1px solid var(--border);
     border-radius: 6px;
+    padding: 1.2rem;
 }
 
 .bfm-legend {
@@ -137,9 +162,12 @@
     border-color: var(--primary);
     box-shadow: 0 0 0 3px rgba(35, 82, 44, 0.18);
 }
-.bfm-field input[readonly] {
+.bfm-field input[readonly],
+.bfm-field input:disabled,
+.bfm-field select:disabled {
     color: var(--text-secondary);
-    background: #f7f8f7;
+    background: var(--bg-main);
+    border-color: var(--border);
     cursor: not-allowed;
 }
 

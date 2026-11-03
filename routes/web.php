@@ -66,8 +66,8 @@ Route::middleware('auth')->group(function () {
         Route::patch('/checklist-questions/{question}/toggle-status', [ChecklistQuestionController::class, 'toggleStatus'])->name('checklist-questions.toggle-status');
     });
 
-    // Batch Form Creation & Edit (Admin & System Administrator only)
-    Route::middleware('role:Admin,System Administrator,Super Admin')->group(function () {
+    // Batch Form Creation & Edit (Admin, Supervisor for revision, & System Administrator)
+    Route::middleware('role:Admin,Supervisor,System Administrator,Super Admin')->group(function () {
         Route::get('/batch-form/create/{line?}', [BatchFormController::class, 'create'])->name('batch-form.create');
         Route::post('/batch-form', [BatchFormController::class, 'store'])->name('batch-form.store');
         Route::get('/batch-form/{batch}/edit', [BatchFormController::class, 'edit'])->name('batch-form.edit');
@@ -81,6 +81,9 @@ Route::middleware('auth')->group(function () {
     Route::get('/batch-repository/{batch}', [BatchRepositoryController::class, 'show'])->name('batch-repository.show');
     Route::get('/batch-repository/{batch}/pdf', [BatchRepositoryController::class, 'pdf'])->name('batch-repository.pdf');
     Route::get('/batch-repository/{batch}/pdf/download', [BatchRepositoryController::class, 'pdfDownload'])->name('batch-repository.pdf-download');
+    Route::post('/batch-repository/{batch}/reopen', [BatchRepositoryController::class, 'reopen'])
+        ->name('batch-repository.reopen')
+        ->middleware('role:Manager,System Administrator,Super Admin');
 
     // Task Approval (Supervisor, Manager & System Administrator only)
     Route::middleware('role:Supervisor,Manager,System Administrator,Super Admin')->group(function () {

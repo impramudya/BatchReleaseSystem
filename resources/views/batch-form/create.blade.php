@@ -1,10 +1,20 @@
 @extends('layouts.app')
 
-@section('title', isset($batch) ? 'Edit Draft — '.$batch->batch_number : 'Finished Product Release Evaluation Form')
-@section('page-title', isset($batch) ? 'Edit Draft — '.$batch->batch_number : 'Finished Product Release Evaluation Form')
+@php
+    $isReopened = isset($batch) && $batch->status === 'reopened';
+    $pageHeading = isset($batch) 
+        ? ($isReopened ? 'Edit Revision — '.$batch->batch_number : 'Edit Draft — '.$batch->batch_number) 
+        : 'Finished Product Release Evaluation Form';
+@endphp
+
+@section('title', $pageHeading)
+@section('page-title', $pageHeading)
 
 @push('styles')
     <link rel="stylesheet" href="{{ asset('css/batch-form.css') }}?v={{ filemtime(public_path('css/batch-form.css')) }}">
+    @if ($isReopened)
+        <link rel="stylesheet" href="{{ asset('css/task-approval.css') }}?v={{ filemtime(public_path('css/task-approval.css')) }}">
+    @endif
 @endpush
 
 @section('content')
@@ -41,18 +51,18 @@
                     <svg class="bfm-icon" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M5 3.5h10v13H5z"/><path d="M7.5 7h5M7.5 10h5M7.5 13h3"/></svg>
                     Form Header &mdash; Batch Information
                 </h3>
-                <span class="bfm-badge-draft">Draft</span>
+                <span class="{{ $isReopened ? 'bfm-badge-reopened' : 'bfm-badge-draft' }}">{{ $isReopened ? 'Reopened for Revision' : 'Draft' }}</span>
             </div>
 
             <div class="bfm-grid">
                 <div class="bfm-field">
                     <label for="product_id">Product Code <span class="bfm-required">*</span></label>
                     <select id="product_id" name="product_id" required>
-                        <option value="" disabled selected>&mdash; Select Product &mdash;</option>
+                        <option value="" disabled selected>&mdash; Select Product Code &mdash;</option>
                         @foreach ($products as $product)
                             <option value="{{ $product->id }}" data-name="{{ $product->name }}"
                                 {{ old('product_id', $batch->product_id ?? null) == $product->id ? 'selected' : '' }}>
-                                {{ $product->product_code }} &mdash; {{ $product->name }}
+                                {{ $product->product_code }}
                             </option>
                         @endforeach
                     </select>
@@ -293,7 +303,7 @@
                 </div>
 
                 {{-- Sub-kondisi Jika Ya --}}
-                <div id="sub-validasi-container" style="background: #f8fafc; border: 1px solid var(--border); border-radius: 6px; padding: 1.2rem; display: {{ old('batch_validasi', $batch->batch_validasi ?? '') === 'ya' ? 'block' : 'none' }};">
+                <div id="sub-validasi-container" class="bfm-sub-container" style="display: {{ old('batch_validasi', $batch->batch_validasi ?? '') === 'ya' ? 'block' : 'none' }};">
                     <p style="font-weight: 600; font-size: 0.85rem; color: var(--text-secondary); margin: 0 0 1rem 0;">If Yes :</p>
                     <div class="bfm-grid" style="padding: 0; gap: 1.2rem 1.5rem;">
                         <div class="bfm-field">
@@ -331,13 +341,151 @@
             @endif
             <button type="submit" name="action" value="draft" class="bfm-btn-secondary">
                 <svg class="bfm-icon" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M4 4h9l3 3v9H4z"/><path d="M7 4v4h6V4M7 12h6"/></svg>
-                {{ isset($batch) ? 'Save Changes' : 'Save Draft' }}
+                {{ $isReopened ? 'Save Revision Draft' : (isset($batch) ? 'Save Changes' : 'Save Draft') }}
             </button>
-            <button type="submit" name="action" value="submit" class="bfm-btn-primary">
-                <svg class="bfm-icon" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M3 10l14-6-6 14-2-6-6-2z"/></svg>
-                Submit for Supervisor Review
-            </button>
+            @if ($isReopened)
+                <button type="button" id="btn-trigger-resubmit-modal" onclick="openSpvResubmitModal()" class="bfm-btn-primary">
+                    <svg class="bfm-icon" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M3 10l14-6-6 14-2-6-6-2z"/></svg>
+                    Resubmit for Manager Review
+                </button>
+            @else
+                <button type="submit" name="action" value="submit" class="bfm-btn-primary">
+                    <svg class="bfm-icon" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M3 10l14-6-6 14-2-6-6-2z"/></svg>
+                    Submit for Supervisor Review
+                </button>
+            @endif
         </div>
+
+        @if ($isReopened)
+            {{-- Modal for Supervisor to adjust Deviation & Change Control before sending to Manager --}}
+            <div class="tap-modal-backdrop" id="spv-resubmit-modal-backdrop" style="display: none; position: fixed; inset: 0; background: rgba(0, 0, 0, 0.65); align-items: center; justify-content: center; z-index: 1000;">
+                <div class="tap-modal" style="background: var(--surface); border: 1px solid var(--border); border-radius: 8px; width: 100%; max-width: 580px; max-height: 90vh; overflow-y: auto; padding: 1.4rem; box-shadow: 0 10px 25px rgba(0, 0, 0, 0.15);">
+                    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.8rem; border-bottom: 1px solid var(--border); padding-bottom: 0.6rem;">
+                        <h4 style="margin: 0; font-size: 1rem; font-weight: 600; color: var(--text-primary);">Review & Resubmit to Manager</h4>
+                        <button type="button" id="btn-close-spv-modal" onclick="closeSpvResubmitModal()" style="background: none; border: none; font-size: 1.4rem; cursor: pointer; color: var(--text-secondary);">&times;</button>
+                    </div>
+                    <p style="margin: 0 0 1rem; font-size: 0.82rem; color: var(--text-secondary); line-height: 1.4;">
+                        Please adjust Deviation Report and Change Control (FUP) as needed before officially submitting this revision to the Manager.
+                    </p>
+
+                    {{-- 1. Laporan Penyimpangan --}}
+                    <div class="tap-field-group" style="margin-bottom: 1rem;">
+                        <label class="tap-label-strong">Deviation Report*</label>
+                        <div class="tap-radio-group">
+                            <label class="tap-radio-label">
+                                <input type="radio" name="laporan_penyimpangan" value="tidak" id="radio-penyimpangan-tidak"
+                                    {{ old('laporan_penyimpangan', $batch->laporan_penyimpangan ?? 'tidak') === 'tidak' ? 'checked' : '' }}>
+                                <span>No</span>
+                            </label>
+                            <label class="tap-radio-label">
+                                <input type="radio" name="laporan_penyimpangan" value="ada" id="radio-penyimpangan-ada"
+                                    {{ old('laporan_penyimpangan', $batch->laporan_penyimpangan ?? 'tidak') === 'ada' ? 'checked' : '' }}>
+                                <span>Yes</span>
+                            </label>
+                        </div>
+
+                        @php
+                            $penyimpanganItems = old('penyimpangan_nomor')
+                                ? array_map(fn($no, $st) => ['nomor' => $no, 'status' => $st], old('penyimpangan_nomor', []), old('penyimpangan_status', []))
+                                : ($batch->penyimpangan_items ?? [['nomor' => '', 'status' => '']]);
+                            $hasPenyimpangan = old('laporan_penyimpangan', $batch->laporan_penyimpangan ?? 'tidak') === 'ada';
+                        @endphp
+
+                        <div id="wrap-penyimpangan-table" style="display: {{ $hasPenyimpangan ? 'block' : 'none' }}; margin-top: 0.6rem;">
+                            <p class="tap-sub-label">If Yes :</p>
+                            <table class="tap-inner-table" id="table-penyimpangan">
+                                <thead>
+                                    <tr>
+                                        <th style="width: 48%;">Deviation No.</th>
+                                        <th style="width: 44%;">Deviation Status</th>
+                                        <th style="width: 8%; text-align: center;"></th>
+                                    </tr>
+                                </thead>
+                                <tbody id="tbody-penyimpangan">
+                                    @foreach ($penyimpanganItems as $pItem)
+                                        @if (($pItem['nomor'] ?? '') !== 'N/A' || count($penyimpanganItems) === 1)
+                                            <tr>
+                                                <td><input type="text" name="penyimpangan_nomor[]" value="{{ ($pItem['nomor'] ?? '') === 'N/A' ? '' : ($pItem['nomor'] ?? '') }}" placeholder="E.g., DEV/2026/001" class="tap-input-sm" style="width:100%; box-sizing:border-box; padding:0.4rem; font-size:0.8rem; border:1px solid var(--border); border-radius:4px;"></td>
+                                                <td><input type="text" name="penyimpangan_status[]" value="{{ ($pItem['status'] ?? '') === 'N/A' ? '' : ($pItem['status'] ?? '') }}" placeholder="E.g., Closed" class="tap-input-sm" style="width:100%; box-sizing:border-box; padding:0.4rem; font-size:0.8rem; border:1px solid var(--border); border-radius:4px;"></td>
+                                                <td style="text-align: center;"><button type="button" class="tap-btn-remove-row btn-remove-spv-row" style="background:none; border:none; color:#dc2626; font-size:1.1rem; cursor:pointer;" title="Remove row">&times;</button></td>
+                                            </tr>
+                                        @endif
+                                    @endforeach
+                                </tbody>
+                            </table>
+                            <button type="button" class="tap-btn-add-row" id="btn-add-penyimpangan-spv" style="font-size:0.75rem; padding:0.3rem 0.6rem; cursor:pointer;">+ Add Row</button>
+                        </div>
+                        <div id="wrap-penyimpangan-na" style="display: {{ $hasPenyimpangan ? 'none' : 'block' }}; font-size: 0.78rem; color: var(--text-secondary); margin-top: 0.35rem;">
+                            <em>Status auto-fill: N/A</em>
+                        </div>
+                    </div>
+
+                    {{-- 2. Change Control --}}
+                    <div class="tap-field-group" style="margin-bottom: 1rem;">
+                        <label class="tap-label-strong">Change Control*</label>
+                        <div class="tap-radio-group">
+                            <label class="tap-radio-label">
+                                <input type="radio" name="change_control" value="tidak" id="radio-cc-tidak"
+                                    {{ old('change_control', $batch->change_control ?? 'tidak') === 'tidak' ? 'checked' : '' }}>
+                                <span>No</span>
+                            </label>
+                            <label class="tap-radio-label">
+                                <input type="radio" name="change_control" value="ada" id="radio-cc-ada"
+                                    {{ old('change_control', $batch->change_control ?? 'tidak') === 'ada' ? 'checked' : '' }}>
+                                <span>Yes</span>
+                            </label>
+                        </div>
+
+                        @php
+                            $ccItems = old('change_control_nomor')
+                                ? array_map(fn($no, $st) => ['nomor' => $no, 'status' => $st], old('change_control_nomor', []), old('change_control_status', []))
+                                : ($batch->change_control_items ?? [['nomor' => '', 'status' => '']]);
+                            $hasCc = old('change_control', $batch->change_control ?? 'tidak') === 'ada';
+                        @endphp
+
+                        <div id="wrap-cc-table" style="display: {{ $hasCc ? 'block' : 'none' }}; margin-top: 0.6rem;">
+                            <p class="tap-sub-label">If Yes :</p>
+                            <table class="tap-inner-table" id="table-cc">
+                                <thead>
+                                    <tr>
+                                        <th style="width: 48%;">FUP No.</th>
+                                        <th style="width: 44%;">FUP Status</th>
+                                        <th style="width: 8%; text-align: center;"></th>
+                                    </tr>
+                                </thead>
+                                <tbody id="tbody-cc">
+                                    @foreach ($ccItems as $cItem)
+                                        @if (($cItem['nomor'] ?? '') !== 'N/A' || count($ccItems) === 1)
+                                            <tr>
+                                                <td><input type="text" name="change_control_nomor[]" value="{{ ($cItem['nomor'] ?? '') === 'N/A' ? '' : ($cItem['nomor'] ?? '') }}" placeholder="E.g., FUP/2026/001" class="tap-input-sm" style="width:100%; box-sizing:border-box; padding:0.4rem; font-size:0.8rem; border:1px solid var(--border); border-radius:4px;"></td>
+                                                <td><input type="text" name="change_control_status[]" value="{{ ($cItem['status'] ?? '') === 'N/A' ? '' : ($cItem['status'] ?? '') }}" placeholder="E.g., Closed" class="tap-input-sm" style="width:100%; box-sizing:border-box; padding:0.4rem; font-size:0.8rem; border:1px solid var(--border); border-radius:4px;"></td>
+                                                <td style="text-align: center;"><button type="button" class="tap-btn-remove-row btn-remove-spv-row" style="background:none; border:none; color:#dc2626; font-size:1.1rem; cursor:pointer;" title="Remove row">&times;</button></td>
+                                            </tr>
+                                        @endif
+                                    @endforeach
+                                </tbody>
+                            </table>
+                            <button type="button" class="tap-btn-add-row" id="btn-add-cc-spv" style="font-size:0.75rem; padding:0.3rem 0.6rem; cursor:pointer;">+ Add Row</button>
+                        </div>
+                        <div id="wrap-cc-na" style="display: {{ $hasCc ? 'none' : 'block' }}; font-size: 0.78rem; color: var(--text-secondary); margin-top: 0.35rem;">
+                            <em>Status auto-fill: N/A</em>
+                        </div>
+                    </div>
+
+                    {{-- 3. Catatan Revisi Supervisor --}}
+                    <div style="margin-bottom: 1.2rem;">
+                        <label for="supervisor_note" style="display: block; font-size: 0.8rem; font-weight: 600; color: var(--text-primary); margin-bottom: 0.4rem;">Supervisor Revision Note (Optional)</label>
+                        <textarea id="supervisor_note" name="supervisor_note" rows="3" placeholder="Enter notes regarding this revision for Manager..."
+                            style="width: 100%; box-sizing: border-box; padding: 0.6rem 0.8rem; font-family: inherit; font-size: 0.85rem; border: 1px solid var(--border); border-radius: 6px; background: var(--surface); color: var(--text-primary);"></textarea>
+                    </div>
+
+                    <div class="tap-modal-actions" style="display: flex; justify-content: flex-end; gap: 0.75rem; margin-top: 1.25rem; padding-top: 1rem; border-top: 1px solid var(--border);">
+                        <button type="button" class="bfm-btn-secondary" id="btn-cancel-spv-modal" onclick="closeSpvResubmitModal()">Cancel</button>
+                        <button type="submit" name="action" value="submit" id="btn-confirm-spv-resubmit" class="bfm-btn-primary">Confirm & Submit to Manager</button>
+                    </div>
+                </div>
+            </div>
+        @endif
 
     </form>
 
@@ -345,4 +493,95 @@
 
 @push('scripts')
     <script src="{{ asset('js/batch-form.js') }}?v=5" defer></script>
+    @if ($isReopened)
+    <script>
+        function openSpvResubmitModal() {
+            var m = document.getElementById('spv-resubmit-modal-backdrop');
+            if (m) m.style.display = 'flex';
+        }
+        function closeSpvResubmitModal() {
+            var m = document.getElementById('spv-resubmit-modal-backdrop');
+            if (m) m.style.display = 'none';
+        }
+
+        (function () {
+            function initSpvModal() {
+                var rDevNo = document.getElementById('radio-penyimpangan-tidak');
+                var rDevYes = document.getElementById('radio-penyimpangan-ada');
+                var wrapDevTable = document.getElementById('wrap-penyimpangan-table');
+                var wrapDevNa = document.getElementById('wrap-penyimpangan-na');
+                if (rDevNo && rDevYes) {
+                    rDevNo.onchange = function () {
+                        if (wrapDevTable) wrapDevTable.style.display = 'none';
+                        if (wrapDevNa) wrapDevNa.style.display = 'block';
+                    };
+                    rDevYes.onchange = function () {
+                        if (wrapDevTable) wrapDevTable.style.display = 'block';
+                        if (wrapDevNa) wrapDevNa.style.display = 'none';
+                    };
+                }
+
+                var rCcNo = document.getElementById('radio-cc-tidak');
+                var rCcYes = document.getElementById('radio-cc-ada');
+                var wrapCcTable = document.getElementById('wrap-cc-table');
+                var wrapCcNa = document.getElementById('wrap-cc-na');
+                if (rCcNo && rCcYes) {
+                    rCcNo.onchange = function () {
+                        if (wrapCcTable) wrapCcTable.style.display = 'none';
+                        if (wrapCcNa) wrapCcNa.style.display = 'block';
+                    };
+                    rCcYes.onchange = function () {
+                        if (wrapCcTable) wrapCcTable.style.display = 'block';
+                        if (wrapCcNa) wrapCcNa.style.display = 'none';
+                    };
+                }
+
+                var btnAddDev = document.getElementById('btn-add-penyimpangan-spv');
+                var tbodyDev = document.getElementById('tbody-penyimpangan');
+                if (btnAddDev && tbodyDev) {
+                    btnAddDev.onclick = function () {
+                        var tr = document.createElement('tr');
+                        tr.innerHTML = '<td><input type="text" name="penyimpangan_nomor[]" placeholder="E.g., DEV/2026/001" class="tap-input-sm" style="width:100%; box-sizing:border-box; padding:0.4rem; font-size:0.8rem; border:1px solid var(--border); border-radius:4px;"></td>' +
+                            '<td><input type="text" name="penyimpangan_status[]" placeholder="E.g., Closed" class="tap-input-sm" style="width:100%; box-sizing:border-box; padding:0.4rem; font-size:0.8rem; border:1px solid var(--border); border-radius:4px;"></td>' +
+                            '<td style="text-align: center;"><button type="button" class="tap-btn-remove-row btn-remove-spv-row" style="background:none; border:none; color:#dc2626; font-size:1.1rem; cursor:pointer;" title="Remove row">&times;</button></td>';
+                        tbodyDev.appendChild(tr);
+                    };
+                }
+
+                var btnAddCc = document.getElementById('btn-add-cc-spv');
+                var tbodyCc = document.getElementById('tbody-cc');
+                if (btnAddCc && tbodyCc) {
+                    btnAddCc.onclick = function () {
+                        var tr = document.createElement('tr');
+                        tr.innerHTML = '<td><input type="text" name="change_control_nomor[]" placeholder="E.g., FUP/2026/001" class="tap-input-sm" style="width:100%; box-sizing:border-box; padding:0.4rem; font-size:0.8rem; border:1px solid var(--border); border-radius:4px;"></td>' +
+                            '<td><input type="text" name="change_control_status[]" placeholder="E.g., Closed" class="tap-input-sm" style="width:100%; box-sizing:border-box; padding:0.4rem; font-size:0.8rem; border:1px solid var(--border); border-radius:4px;"></td>' +
+                            '<td style="text-align: center;"><button type="button" class="tap-btn-remove-row btn-remove-spv-row" style="background:none; border:none; color:#dc2626; font-size:1.1rem; cursor:pointer;" title="Remove row">&times;</button></td>';
+                        tbodyCc.appendChild(tr);
+                    };
+                }
+
+                var modalBackdrop = document.getElementById('spv-resubmit-modal-backdrop');
+                if (modalBackdrop) {
+                    modalBackdrop.onclick = function (e) {
+                        if (e.target && e.target.classList.contains('btn-remove-spv-row')) {
+                            var tr = e.target.closest('tr');
+                            var tbody = tr ? tr.parentElement : null;
+                            if (tbody && tbody.querySelectorAll('tr').length > 1) {
+                                tr.remove();
+                            } else if (tr) {
+                                tr.querySelectorAll('input').forEach(function(i) { i.value = ''; });
+                            }
+                        }
+                    };
+                }
+            }
+
+            if (document.readyState === 'loading') {
+                document.addEventListener('DOMContentLoaded', initSpvModal);
+            } else {
+                initSpvModal();
+            }
+        })();
+    </script>
+    @endif
 @endpush

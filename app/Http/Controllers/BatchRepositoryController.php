@@ -60,10 +60,72 @@ class BatchRepositoryController extends Controller
             'approvals.user',
         ]);
 
-        return view('batch-repository.show', [
-            'batch' => $batch,
-            'checklistRows' => $this->checklistRowsFor($batch),
-        ]);
+        $activityLogs = \App\Models\ActivityLog::where('target_type', 'Batch')
+            ->where('target_id', $batch->id)
+            ->latest('id')
+            ->get();
+
+        $timeline = collect();
+
+        if ($batch->created_at) {
+            $timeline->push([
+                'time' => $batch->created_at,
+                'title' => 'Batch initiated by ' . $batch->creator_display_name,
+                'note' => null,
+                'status' => 'initiated',
+            ]);
+        }
+
+        foreach ($batch->approvals as $approval) {
+            if ($approval->acted_at) {
+                $roundLabel = '';
+                if ($approval->order_no > 3) {
+                    $revNum = (int) ceil(($approval->order_no - 3) / 2);
+                    $roundLabel = ' (Round ' . ($revNum + 1) . ' / Revisi ' . $revNum . ')';
+                }
+                $actionText = match ($approval->status) {
+                    'approved' => 'approved this batch' . $roundLabel,
+                    'rejected' => 'rejected this batch' . $roundLabel,
+                    default => 'reviewed this batch' . $roundLabel,
+                };
+                $timeline->push([
+                    'time' => $approval->acted_at,
+                    'title' => $approval->stepLabel() . ' ' . $actionText . ' (' . $approval->user_display_name . ')',
+                    'note' => $approval->note,
+                    'status' => $approval->status,
+                ]);
+            }
+        }
+
+        foreach ($activityLogs as $log) {
+            $timeline->push([
+                'time' => $log->created_at,
+                'title' => $log->action_label . ' by ' . ($log->user?->name ?? 'User'),
+                'note' => $log->details,
+                'status' => $log->action === 'reopen' ? 'reopened' : 'info',
+            ]);
+        }
+
+        if ($batch->status === 'released' && $batch->released_at) {
+            $timeline->push([
+                'time' => $batch->released_at,
+                'title' => 'Batch officially Released',
+                'note' => null,
+                'status' => 'approved',
+            ]);
+        }
+
+        $timelineItems = $timeline->sortBy('time')->values();
+
+        return response()
+            ->view('batch-repository.show', [
+                'batch' => $batch,
+                'checklistRows' => $this->checklistRowsFor($batch),
+                'activityLogs' => $activityLogs,
+                'timelineItems' => $timelineItems,
+            ])
+            ->header('Cache-Control', 'no-store, no-cache, must-revalidate, max-age=0')
+            ->header('Pragma', 'no-cache');
     }
 
     public function exportExcel(Request $request)
@@ -116,6 +178,53 @@ class BatchRepositoryController extends Controller
         }
 
         return $this->buildBatchPdf($batch)->download($batch->batch_number.'.pdf');
+    }
+
+    public function reopen(Request $request, Batch $batch)
+    {
+        $user = $request->user();
+        abort_unless(
+            in_array($user?->role, ['Manager', 'System Administrator', 'Super Admin'], true),
+            403,
+            'Only a Manager can reopen a released batch.'
+        );
+        abort_unless($batch->status === 'released', 422, 'Only released batches can be reopened.');
+
+        $validated = $request->validate([
+            'reason' => ['required', 'string', 'max:1000'],
+        ]);
+
+        \Illuminate\Support\Facades\DB::transaction(function () use ($batch, $user, $validated, $request) {
+            $batch->update([
+                'status' => 'reopened',
+            ]);
+
+            \App\Models\ActivityLog::create([
+                'user_id' => $user->id,
+                'action' => 'reopen',
+                'action_label' => 'Reopen Batch',
+                'target_type' => 'Batch',
+                'target_id' => $batch->id,
+                'details' => "Batch #{$batch->batch_number} reopened by Manager {$user->name} for revision by Supervisor. Reason: " . $validated['reason'],
+                'ip_address' => $request->ip(),
+            ]);
+
+            $supervisor = \App\Models\User::find($batch->supervisor_id) ?: $batch->supervisor;
+            if ($supervisor) {
+                try {
+                    $supervisor->notify(new \App\Notifications\BatchStatusNotification(
+                        $batch,
+                        "[Action Required] Batch #{$batch->batch_number} Reopened for Revision",
+                        "Batch #{$batch->batch_number} has been reopened by Manager {$user->name} for revision. Reason: " . $validated['reason'],
+                        route('batch-repository.show', $batch)
+                    ));
+                } catch (\Throwable $e) {
+                    \Illuminate\Support\Facades\Log::error('Notification error: ' . $e->getMessage());
+                }
+            }
+        });
+
+        return back()->with('status', 'Batch successfully reopened for Supervisor revision.');
     }
 
     /**

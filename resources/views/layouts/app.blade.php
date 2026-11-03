@@ -522,5 +522,13 @@
         @stack('scripts')
     </div>
 
+    <script>
+        // Auto-refresh page if restored from browser cache (e.g. back button after approval)
+        window.addEventListener('pageshow', function (e) {
+            if (e.persisted) {
+                window.location.reload();
+            }
+        });
+    </script>
 </body>
 </html>

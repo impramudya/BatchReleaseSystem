@@ -25,6 +25,7 @@
             <option value="draft" {{ ($filters['status'] ?? '') === 'draft' ? 'selected' : '' }} @if(!in_array(optional(auth()->user())->role, ['Admin', 'System Administrator', 'Super Admin'], true)) style="display:none;" @endif>Draft</option>
             <option value="submitted" {{ ($filters['status'] ?? '') === 'submitted' ? 'selected' : '' }}>Waiting Supervisor</option>
             <option value="waiting_manager" {{ ($filters['status'] ?? '') === 'waiting_manager' ? 'selected' : '' }}>Waiting Manager</option>
+            <option value="reopened" {{ ($filters['status'] ?? '') === 'reopened' ? 'selected' : '' }}>Reopened for Revision</option>
             <option value="released" {{ ($filters['status'] ?? '') === 'released' ? 'selected' : '' }}>Released</option>
             <option value="rejected" {{ ($filters['status'] ?? '') === 'rejected' ? 'selected' : '' }}>Rejected</option>
         </select>
