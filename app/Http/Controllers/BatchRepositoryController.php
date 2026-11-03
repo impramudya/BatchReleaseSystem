@@ -4,11 +4,8 @@ namespace App\Http\Controllers;
 
 use App\Exports\BatchRepositoryExport;
 use App\Models\Batch;
-use App\Models\ChecklistCategory;
-use App\Models\ChecklistQuestion;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\DB;
 use Maatwebsite\Excel\Facades\Excel;
 
 class BatchRepositoryController extends Controller
@@ -103,13 +100,21 @@ class BatchRepositoryController extends Controller
         return $pdf->download('batch-repository-'.now()->format('Ymd_His').'.pdf');
     }
 
-    public function pdf(Batch $batch)
+    public function pdf(Batch $batch, Request $request)
     {
+        if ($batch->status === 'draft' && !in_array(optional($request->user())->role, ['Admin', 'System Administrator', 'Super Admin'], true)) {
+            abort(403, 'Drafts can only be viewed by an Admin.');
+        }
+
         return $this->buildBatchPdf($batch)->stream($batch->batch_number.'.pdf');
     }
 
-    public function pdfDownload(Batch $batch)
+    public function pdfDownload(Batch $batch, Request $request)
     {
+        if ($batch->status === 'draft' && !in_array(optional($request->user())->role, ['Admin', 'System Administrator', 'Super Admin'], true)) {
+            abort(403, 'Drafts can only be downloaded by an Admin.');
+        }
+
         return $this->buildBatchPdf($batch)->download($batch->batch_number.'.pdf');
     }
 

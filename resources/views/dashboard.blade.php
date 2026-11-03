@@ -230,151 +230,159 @@ $segmentTotal = max(array_sum(array_column($segments, 'value')), 1);
 
 @push('scripts')
 <script>
-document.addEventListener('DOMContentLoaded', function () {
-    // Dynamic greeting based on user local time
-    (function () {
-        const greetingEl = document.getElementById('dashboard-user-greeting');
-        if (!greetingEl) return;
-        const hour = new Date().getHours();
-        let greeting = 'Good night';
-        if (hour >= 5 && hour < 12) {
-            greeting = 'Good morning';
-        } else if (hour >= 12 && hour < 18) {
-            greeting = 'Good afternoon';
-        } else if (hour >= 18 && hour < 21) {
-            greeting = 'Good evening';
+(function () {
+    function initDashboard() {
+        // Dynamic greeting based on user local time
+        (function () {
+            const greetingEl = document.getElementById('dashboard-user-greeting');
+            if (!greetingEl) return;
+            const hour = new Date().getHours();
+            let greeting = 'Good night';
+            if (hour >= 5 && hour < 12) {
+                greeting = 'Good morning';
+            } else if (hour >= 12 && hour < 18) {
+                greeting = 'Good afternoon';
+            } else if (hour >= 18 && hour < 21) {
+                greeting = 'Good evening';
+            }
+            greetingEl.textContent = greeting + ', {{ auth()->user()->name }}!';
+        })();
+
+        const filterForm = document.getElementById('recent-batches-filter');
+        const resultsContainer = document.getElementById('recent-batches-results');
+        const resetBtn = document.getElementById('btn-recent-reset');
+
+        if (!filterForm || !resultsContainer) return;
+
+        let debounceTimer = null;
+
+        function buildFilterUrl(page = null) {
+            const formData = new FormData(filterForm);
+            const params = new URLSearchParams();
+            for (const [key, value] of formData.entries()) {
+                if (value !== '' && value !== null) {
+                    params.append(key, value);
+                }
+            }
+            if (page) {
+                params.set('page', page);
+            }
+            return filterForm.getAttribute('action') + '?' + params.toString();
         }
-        greetingEl.textContent = greeting + ', {{ auth()->user()->name }}!';
-    })();
 
-    const filterForm = document.getElementById('recent-batches-filter');
-    const resultsContainer = document.getElementById('recent-batches-results');
-    const resetBtn = document.getElementById('btn-recent-reset');
+        function updateControlsVisibility() {
+            const q = filterForm.querySelector('input[name="q"]').value.trim();
+            const status = filterForm.querySelector('select[name="status"]').value;
+            const dateFrom = filterForm.querySelector('input[name="date_from"]').value;
+            const dateTo = filterForm.querySelector('input[name="date_to"]').value;
+            const perPage = filterForm.querySelector('select[name="per_page"]').value;
 
-    if (!filterForm || !resultsContainer) return;
-
-    let debounceTimer = null;
-
-    function buildFilterUrl(page = null) {
-        const formData = new FormData(filterForm);
-        const params = new URLSearchParams();
-        for (const [key, value] of formData.entries()) {
-            if (value !== '' && value !== null) {
-                params.append(key, value);
+            const isFiltered = q !== '' || status !== '' || dateFrom !== '' || dateTo !== '' || perPage !== '5';
+            if (resetBtn) {
+                resetBtn.style.display = isFiltered ? 'inline-flex' : 'none';
             }
         }
-        if (page) {
-            params.set('page', page);
+
+        function loadResults(url) {
+            resultsContainer.classList.add('brp-loading');
+
+            fetch(url, {
+                headers: {
+                    'X-Requested-With': 'XMLHttpRequest'
+                }
+            })
+            .then(function (response) {
+                if (!response.ok) throw new Error('Network error');
+                return response.text();
+            })
+            .then(function (html) {
+                resultsContainer.innerHTML = html;
+                resultsContainer.classList.remove('brp-loading');
+                if (window.history && window.history.replaceState) {
+                    window.history.replaceState(null, '', url);
+                }
+                updateControlsVisibility();
+                bindPaginationLinks();
+            })
+            .catch(function (err) {
+                console.error('AJAX error:', err);
+                resultsContainer.classList.remove('brp-loading');
+                window.location.href = url;
+            });
         }
-        return filterForm.getAttribute('action') + '?' + params.toString();
-    }
 
-    function updateControlsVisibility() {
-        const q = filterForm.querySelector('input[name="q"]').value.trim();
-        const status = filterForm.querySelector('select[name="status"]').value;
-        const dateFrom = filterForm.querySelector('input[name="date_from"]').value;
-        const dateTo = filterForm.querySelector('input[name="date_to"]').value;
-        const perPage = filterForm.querySelector('select[name="per_page"]').value;
-
-        const isFiltered = q !== '' || status !== '' || dateFrom !== '' || dateTo !== '' || perPage !== '5';
-        if (resetBtn) {
-            resetBtn.style.display = isFiltered ? 'inline-flex' : 'none';
+        function triggerInstantFilter() {
+            clearTimeout(debounceTimer);
+            const url = buildFilterUrl();
+            loadResults(url);
         }
-    }
 
-    function loadResults(url) {
-        resultsContainer.classList.add('brp-loading');
+        function bindPaginationLinks() {
+            const links = resultsContainer.querySelectorAll('.brp-pager-controls a, .brp-pagination a');
+            links.forEach(function (link) {
+                link.addEventListener('click', function (e) {
+                    e.preventDefault();
+                    const href = this.getAttribute('href');
+                    if (href && href !== '#') {
+                        loadResults(href);
+                    }
+                });
+            });
+        }
 
-        fetch(url, {
-            headers: {
-                'X-Requested-With': 'XMLHttpRequest'
-            }
-        })
-        .then(function (response) {
-            if (!response.ok) throw new Error('Network error');
-            return response.text();
-        })
-        .then(function (html) {
-            resultsContainer.innerHTML = html;
-            resultsContainer.classList.remove('brp-loading');
-            if (window.history && window.history.replaceState) {
-                window.history.replaceState(null, '', url);
-            }
-            updateControlsVisibility();
-            bindPaginationLinks();
-        })
-        .catch(function (err) {
-            console.error('AJAX error:', err);
-            resultsContainer.classList.remove('brp-loading');
-            window.location.href = url;
-        });
-    }
+        // Text search input: Live Debounced (300ms)
+        const searchInput = filterForm.querySelector('input[name="q"]');
+        if (searchInput) {
+            searchInput.addEventListener('input', function () {
+                clearTimeout(debounceTimer);
+                updateControlsVisibility();
+                debounceTimer = setTimeout(function () {
+                    triggerInstantFilter();
+                }, 300);
+            });
 
-    function triggerInstantFilter() {
-        clearTimeout(debounceTimer);
-        const url = buildFilterUrl();
-        loadResults(url);
-    }
-
-    function bindPaginationLinks() {
-        const links = resultsContainer.querySelectorAll('.brp-pager-controls a, .brp-pagination a');
-        links.forEach(function (link) {
-            link.addEventListener('click', function (e) {
-                e.preventDefault();
-                const href = this.getAttribute('href');
-                if (href && href !== '#') {
-                    loadResults(href);
+            searchInput.addEventListener('keydown', function (e) {
+                if (e.key === 'Enter') {
+                    e.preventDefault();
+                    triggerInstantFilter();
                 }
             });
-        });
-    }
+        }
 
-    // Text search input: Live Debounced (300ms)
-    const searchInput = filterForm.querySelector('input[name="q"]');
-    if (searchInput) {
-        searchInput.addEventListener('input', function () {
-            clearTimeout(debounceTimer);
-            updateControlsVisibility();
-            debounceTimer = setTimeout(function () {
+        // Selects and date inputs: Instant filter on change
+        const changeInputs = filterForm.querySelectorAll('select, input[type="date"]');
+        changeInputs.forEach(function (el) {
+            el.addEventListener('change', function () {
                 triggerInstantFilter();
-            }, 300);
+            });
         });
 
-        searchInput.addEventListener('keydown', function (e) {
-            if (e.key === 'Enter') {
+        // Reset button
+        if (resetBtn) {
+            resetBtn.addEventListener('click', function (e) {
                 e.preventDefault();
+                filterForm.querySelector('input[name="q"]').value = '';
+                filterForm.querySelector('select[name="status"]').value = '';
+                filterForm.querySelector('input[name="date_from"]').value = '';
+                filterForm.querySelector('input[name="date_to"]').value = '';
+                filterForm.querySelector('select[name="per_page"]').value = '5';
                 triggerInstantFilter();
-            }
-        });
-    }
+            });
+        }
 
-    // Selects and date inputs: Instant filter on change
-    const changeInputs = filterForm.querySelectorAll('select, input[type="date"]');
-    changeInputs.forEach(function (el) {
-        el.addEventListener('change', function () {
-            triggerInstantFilter();
-        });
-    });
-
-    // Reset button
-    if (resetBtn) {
-        resetBtn.addEventListener('click', function (e) {
+        filterForm.addEventListener('submit', function (e) {
             e.preventDefault();
-            filterForm.querySelector('input[name="q"]').value = '';
-            filterForm.querySelector('select[name="status"]').value = '';
-            filterForm.querySelector('input[name="date_from"]').value = '';
-            filterForm.querySelector('input[name="date_to"]').value = '';
-            filterForm.querySelector('select[name="per_page"]').value = '5';
             triggerInstantFilter();
         });
+
+        bindPaginationLinks();
     }
 
-    filterForm.addEventListener('submit', function (e) {
-        e.preventDefault();
-        triggerInstantFilter();
-    });
-
-    bindPaginationLinks();
-});
+    if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', initDashboard, { once: true });
+    } else {
+        initDashboard();
+    }
+})();
 </script>
 @endpush

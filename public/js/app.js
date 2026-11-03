@@ -186,8 +186,12 @@ bindNavToggles();
             contentContainer.querySelectorAll("script").forEach(s => scriptsToRun.push(s));
         }
 
+        // Clean up previously injected dynamic scripts to prevent DOM clutter and memory leaks
+        document.querySelectorAll(".brp-dynamic-script").forEach(el => el.remove());
+
         scriptsToRun.forEach(oldScript => {
             const newScript = document.createElement("script");
+            newScript.className = "brp-dynamic-script";
             Array.from(oldScript.attributes).forEach(attr => {
                 newScript.setAttribute(attr.name, attr.value);
             });
@@ -206,9 +210,9 @@ bindNavToggles();
             }
         });
 
-        // Trigger DOMContentLoaded for page-specific initialization
+        // Trigger safe page-ready event for page-specific initialization
         try {
-            document.dispatchEvent(new Event("DOMContentLoaded"));
+            window.dispatchEvent(new CustomEvent("brp:page-ready"));
         } catch (e) {}
     }
 

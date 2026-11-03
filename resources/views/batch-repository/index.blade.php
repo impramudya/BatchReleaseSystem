@@ -42,7 +42,8 @@
 
 @push('scripts')
 <script>
-document.addEventListener('DOMContentLoaded', function () {
+(function () {
+    function initBatchRepository() {
     const filterForm = document.getElementById('batch-repository-filter');
     const resultsContainer = document.getElementById('batch-repository-results');
     const resetBtn = document.getElementById('btn-repo-reset');
@@ -169,6 +170,13 @@ document.addEventListener('DOMContentLoaded', function () {
     });
 
     bindPaginationLinks();
-});
+    }
+
+    if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', initBatchRepository, { once: true });
+    } else {
+        initBatchRepository();
+    }
+})();
 </script>
 @endpush

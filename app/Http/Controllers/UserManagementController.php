@@ -41,7 +41,7 @@ class UserManagementController extends Controller
             'nik'      => ['nullable', 'string', 'max:50'],
             'initial'  => ['nullable', 'string', 'max:20'],
             'email'    => ['required', 'email', 'max:255', 'unique:users,email'],
-            'role'     => ['required', 'string', 'max:100'],
+            'role'     => ['required', 'string', Rule::in(['Admin', 'System Administrator', 'Supervisor', 'Manager', 'Super Admin'])],
             'status'   => ['nullable', 'in:active,inactive'],
             'password' => ['required', 'string', 'confirmed', Password::defaults()],
         ]);
@@ -89,7 +89,7 @@ class UserManagementController extends Controller
             'nik'      => ['nullable', 'string', 'max:50'],
             'initial'  => ['nullable', 'string', 'max:20'],
             'email'    => ['required', 'email', 'max:255', Rule::unique('users', 'email')->ignore($user->id)],
-            'role'     => ['required', 'string', 'max:100'],
+            'role'     => ['required', 'string', Rule::in(['Admin', 'System Administrator', 'Supervisor', 'Manager', 'Super Admin'])],
             'status'   => ['nullable', 'in:active,inactive'],
             'password' => ['nullable', 'string', 'confirmed', Password::defaults()],
         ]);

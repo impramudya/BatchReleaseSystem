@@ -101,12 +101,10 @@
         }
     });
 
-    document.addEventListener("DOMContentLoaded", function () {
-        const context = document.getElementById("add-question-context");
-        if (context) {
-            context.setAttribute("data-default-text", context.textContent);
-        }
-    });
+    const context = document.getElementById("add-question-context");
+    if (context) {
+        context.setAttribute("data-default-text", context.textContent);
+    }
 
     document.addEventListener("submit", function (e) {
         const form = e.target;

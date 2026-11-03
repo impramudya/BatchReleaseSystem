@@ -8,7 +8,6 @@ use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\UserManagementController;
 use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\ProductMasterController;
-use App\Http\Controllers\CategoryMasterController;
 use App\Http\Controllers\ChecklistConfigController;
 use App\Http\Controllers\ChecklistCategoryController;
 use App\Http\Controllers\ChecklistQuestionController;
@@ -55,14 +54,6 @@ Route::middleware('auth')->group(function () {
         Route::get('/product-master/{product}/edit', [ProductMasterController::class, 'edit'])->name('product-master.edit');
         Route::put('/product-master/{product}', [ProductMasterController::class, 'update'])->name('product-master.update');
         Route::delete('/product-master/{product}', [ProductMasterController::class, 'destroy'])->name('product-master.destroy');
-
-        // Product Category Master
-        Route::get('/category-master', [CategoryMasterController::class, 'index'])->name('category-master.index');
-        Route::get('/category-master/create', [CategoryMasterController::class, 'create'])->name('category-master.create');
-        Route::post('/category-master', [CategoryMasterController::class, 'store'])->name('category-master.store');
-        Route::get('/category-master/{category}/edit', [CategoryMasterController::class, 'edit'])->name('category-master.edit');
-        Route::put('/category-master/{category}', [CategoryMasterController::class, 'update'])->name('category-master.update');
-        Route::delete('/category-master/{category}', [CategoryMasterController::class, 'destroy'])->name('category-master.destroy');
 
         Route::get('/checklist-config/{line?}/{category?}', [ChecklistConfigController::class, 'index'])->name('checklist-config.index');
         Route::post('/checklist-categories', [ChecklistCategoryController::class, 'store'])->name('checklist-categories.store');

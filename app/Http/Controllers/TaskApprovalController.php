@@ -95,47 +95,16 @@ class TaskApprovalController extends Controller
         $changeControlItems = null;
 
         if ($step === 'supervisor') {
-            if ($validated['laporan_penyimpangan'] === 'tidak') {
-                $penyimpanganItems = [['nomor' => 'N/A', 'status' => 'N/A']];
-            } else {
-                $penyimpanganItems = [];
-                $nomorArr = $request->input('penyimpangan_nomor', []);
-                $statusArr = $request->input('penyimpangan_status', []);
-                foreach ($nomorArr as $idx => $nomor) {
-                    $nomorVal = trim((string) $nomor);
-                    $statusVal = trim((string) ($statusArr[$idx] ?? ''));
-                    if ($nomorVal !== '' || $statusVal !== '') {
-                        $penyimpanganItems[] = [
-                            'nomor' => $nomorVal !== '' ? $nomorVal : 'N/A',
-                            'status' => $statusVal !== '' ? $statusVal : 'N/A',
-                        ];
-                    }
-                }
-                if (empty($penyimpanganItems)) {
-                    $penyimpanganItems = [['nomor' => 'N/A', 'status' => 'N/A']];
-                }
-            }
-
-            if ($validated['change_control'] === 'tidak') {
-                $changeControlItems = [['nomor' => 'N/A', 'status' => 'N/A']];
-            } else {
-                $changeControlItems = [];
-                $fupNomorArr = $request->input('change_control_nomor', []);
-                $fupStatusArr = $request->input('change_control_status', []);
-                foreach ($fupNomorArr as $idx => $nomor) {
-                    $nomorVal = trim((string) $nomor);
-                    $statusVal = trim((string) ($fupStatusArr[$idx] ?? ''));
-                    if ($nomorVal !== '' || $statusVal !== '') {
-                        $changeControlItems[] = [
-                            'nomor' => $nomorVal !== '' ? $nomorVal : 'N/A',
-                            'status' => $statusVal !== '' ? $statusVal : 'N/A',
-                        ];
-                    }
-                }
-                if (empty($changeControlItems)) {
-                    $changeControlItems = [['nomor' => 'N/A', 'status' => 'N/A']];
-                }
-            }
+            $penyimpanganItems = $this->parseTableItems(
+                $validated['laporan_penyimpangan'],
+                (array) $request->input('penyimpangan_nomor', []),
+                (array) $request->input('penyimpangan_status', [])
+            );
+            $changeControlItems = $this->parseTableItems(
+                $validated['change_control'],
+                (array) $request->input('change_control_nomor', []),
+                (array) $request->input('change_control_status', [])
+            );
         }
 
         DB::transaction(function () use ($batch, $user, $step, $validated, $penyimpanganItems, $changeControlItems) {
@@ -299,5 +268,26 @@ class TaskApprovalController extends Controller
         if ($step === 'manager' && ($user->role !== 'Manager' || (int) $batch->manager_id !== (int) $user->id)) {
             abort(403, 'Anda tidak berhak melakukan approval pada batch ini.');
         }
+    }
+
+    private function parseTableItems(string $hasItems, array $numbers, array $statuses): array
+    {
+        if ($hasItems === 'tidak') {
+            return [['nomor' => 'N/A', 'status' => 'N/A']];
+        }
+
+        $items = [];
+        foreach ($numbers as $idx => $nomor) {
+            $nomorVal = trim((string) $nomor);
+            $statusVal = trim((string) ($statuses[$idx] ?? ''));
+            if ($nomorVal !== '' || $statusVal !== '') {
+                $items[] = [
+                    'nomor' => $nomorVal !== '' ? $nomorVal : 'N/A',
+                    'status' => $statusVal !== '' ? $statusVal : 'N/A',
+                ];
+            }
+        }
+
+        return !empty($items) ? $items : [['nomor' => 'N/A', 'status' => 'N/A']];
     }
 }

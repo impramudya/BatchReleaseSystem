@@ -135,11 +135,6 @@
                         Product Master
                     </a>
 
-                    <a href="{{ route('category-master.index') }}" class="brp-nav-link {{ request()->routeIs('category-master.*') ? 'is-active' : '' }}">
-                        <svg class="brp-icon" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="3" y="3" width="6" height="6" rx="1"/><rect x="11" y="3" width="6" height="6" rx="1"/><rect x="3" y="11" width="6" height="6" rx="1"/><rect x="11" y="11" width="6" height="6" rx="1"/></svg>
-                        Category Master
-                    </a>
-
                     @php
                         $currentLineCode = optional(request()->route('line'))->code;
                         $isChecklistRoute = request()->routeIs('checklist-config.*');
@@ -204,6 +199,11 @@
 
         <div class="brp-user-wrap" id="user-menu-wrap">
             <div class="brp-user-menu">
+                <a href="{{ route('password.change') }}" class="brp-user-menu-link">
+                    <span>Change Password</span>
+                    <svg class="brp-icon" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="3.5" y="8.5" width="13" height="9" rx="2"/><path d="M6.5 8.5V6a3.5 3.5 0 0 1 7 0v2.5"/></svg>
+                </a>
+
                 <button id="theme-toggle" type="button" class="brp-theme-toggle">
                     <span>Theme Mode</span>
                     <span id="theme-icon" class="brp-theme-icons">

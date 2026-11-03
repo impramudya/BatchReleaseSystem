@@ -418,6 +418,29 @@ html.dark .brp-brand-logo-dark {
     display: block;
 }
 
+.brp-user-menu-link {
+    width: 100%;
+    padding: 0.6rem 0.75rem;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    background: transparent;
+    border: none;
+    border-radius: 6px;
+    color: var(--text-secondary);
+    font-family: "Poppins", sans-serif;
+    font-size: 0.82rem;
+    font-weight: 500;
+    text-decoration: none;
+    box-sizing: border-box;
+    cursor: pointer;
+    transition: all 0.15s ease;
+}
+.brp-user-menu-link:hover {
+    color: var(--text-primary);
+    background: var(--surface-hover);
+}
+
 .brp-theme-toggle {
     width: 100%;
     padding: 0.6rem 0.75rem;

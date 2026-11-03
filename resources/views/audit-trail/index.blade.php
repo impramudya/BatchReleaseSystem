@@ -62,7 +62,8 @@
 
     @push('scripts')
     <script>
-    document.addEventListener('DOMContentLoaded', function () {
+    (function () {
+        function initAuditTrail() {
         const filterForm = document.getElementById('audit-filter-form');
         const resultsContainer = document.getElementById('audit-trail-results');
         const resetBtn = document.getElementById('btn-audit-reset');
@@ -186,7 +187,14 @@
 
         bindPaginationLinks();
         updateControlsVisibility();
-    });
+    }
+
+    if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', initAuditTrail, { once: true });
+    } else {
+        initAuditTrail();
+    }
+})();
     </script>
     @endpush
 

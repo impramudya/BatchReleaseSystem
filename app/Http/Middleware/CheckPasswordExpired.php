@@ -11,7 +11,7 @@ class CheckPasswordExpired
     {
         $user = $request->user();
 
-        if ($user && ! $request->routeIs('password.change', 'password.change.update', 'logout')) {
+        if ($user && ! $request->routeIs('password.change', 'password.change.update', 'logout', 'notifications.*')) {
             $changedAt = $user->password_changed_at;
             $isFirstLogin = is_null($changedAt);
             $isExpired = $changedAt && now()->diffInDays($changedAt) >= 60;
