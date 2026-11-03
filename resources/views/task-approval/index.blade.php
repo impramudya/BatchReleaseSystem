@@ -4,14 +4,34 @@
 @section('page-title', 'Task Approval')
 
 @push('styles')
-    <link rel="stylesheet" href="{{ asset('css/batch-repository.css') }}?v=5">
-    <link rel="stylesheet" href="{{ asset('css/task-approval.css') }}?v=5">
+    <link rel="stylesheet" href="{{ asset('css/batch-repository.css') }}?v={{ filemtime(public_path('css/batch-repository.css')) }}">
+    <link rel="stylesheet" href="{{ asset('css/task-approval.css') }}?v={{ filemtime(public_path('css/task-approval.css')) }}">
 @endpush
 
 @section('content')
 
-    @if (session('status'))
-        <div class="tap-flash">{{ session('status') }}</div>
+    @if (session('status') || session('error'))
+        <div id="tap-toast-popup" class="tap-toast-popup {{ session('error') ? 'is-error' : 'is-success' }}" role="alert">
+            <div class="tap-toast-icon">
+                @if (session('error'))
+                    <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2">
+                        <circle cx="10" cy="10" r="8"></circle>
+                        <line x1="10" y1="6" x2="10" y2="10"></line>
+                        <line x1="10" y1="14" x2="10.01" y2="14"></line>
+                    </svg>
+                @else
+                    <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2.5">
+                        <path d="M4 10.5l4 4 8-9"></path>
+                    </svg>
+                @endif
+            </div>
+            <div class="tap-toast-content">
+                <span class="tap-toast-title">{{ session('error') ? 'Action Notice' : 'Success' }}</span>
+                <span class="tap-toast-message">{{ session('status') ?? session('error') }}</span>
+            </div>
+            <button type="button" class="tap-toast-close" id="tap-toast-close" aria-label="Close">&times;</button>
+            <div class="tap-toast-progress"></div>
+        </div>
     @endif
 
     <div class="tap-stats">
@@ -52,7 +72,7 @@
                     @forelse ($pendingBatches as $batch)
                         <tr>
                             <td class="brp-cell-strong">{{ $batch->batch_number }}</td>
-                            <td><span class="{{ $batch->lineBadgeClass() }}">{{ $batch->lineLabel() }}</span></td>
+                            <td>{{ $batch->lineLabel() }}</td>
                             <td>{{ $batch->product->name ?? '-' }}</td>
                             <td>{{ $batch->creator_display_name }}</td>
                             <td>{{ $batch->created_at?->format('d M Y, H:i') }}</td>
@@ -192,5 +212,5 @@
 @endsection
 
 @push('scripts')
-    <script src="{{ asset('js/task-approval.js') }}?v=5" defer></script>
+    <script src="{{ asset('js/task-approval.js') }}?v={{ filemtime(public_path('js/task-approval.js')) }}" defer></script>
 @endpush

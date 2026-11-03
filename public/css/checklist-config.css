@@ -172,13 +172,11 @@ html.dark .ccfg-btn-secondary:hover {
     border-radius: 6px;
     padding: 0.15rem;
     margin-bottom: 0.35rem;
+    background: transparent;
+    transition: background 0.15s ease, color 0.15s ease;
 }
 .ccfg-category-item:last-child {
     margin-bottom: 0;
-}
-
-.ccfg-category-item.is-active {
-    background: #EBF2EC;
 }
 
 .ccfg-category-link {
@@ -191,17 +189,29 @@ html.dark .ccfg-btn-secondary:hover {
     border-radius: 6px;
     transition: color 0.15s ease;
 }
-.ccfg-category-item.is-active .ccfg-category-link {
-    color: #1A3E21;
-    font-weight: 600;
+
+/* Hover menu yang belum aktif — persis sidebar menu */
+.ccfg-category-item:not(.is-active):hover {
+    background: #EBF2EC;
 }
-html.dark .ccfg-category-item.is-active .ccfg-category-link {
+.ccfg-category-item:not(.is-active):hover .ccfg-category-link {
+    color: #4b8742;
+}
+
+html.dark .ccfg-category-item:not(.is-active):hover {
+    background: rgba(35, 82, 44, 0.25);
+}
+html.dark .ccfg-category-item:not(.is-active):hover .ccfg-category-link {
     color: #87bd40;
 }
-    color: #6fc7ac;
+
+/* Active menu — solid corporate green + teks putih persis sidebar aktif */
+.ccfg-category-item.is-active {
+    background: var(--primary) !important;
 }
-.ccfg-category-link:hover {
-    color: var(--content-text);
+.ccfg-category-item.is-active .ccfg-category-link {
+    color: #ffffff !important;
+    font-weight: 600;
 }
 
 .ccfg-category-actions {
@@ -226,6 +236,23 @@ html.dark .ccfg-category-item.is-active .ccfg-category-link {
 .ccfg-category-actions .ccfg-icon {
     width: 13px;
     height: 13px;
+}
+
+/* Tombol aksi saat item aktif agar serasi dengan background hijau */
+.ccfg-category-item.is-active .ccfg-category-actions .ccfg-icon-btn {
+    border-color: rgba(255, 255, 255, 0.4);
+    color: #ffffff;
+    background: transparent;
+}
+.ccfg-category-item.is-active .ccfg-category-actions .ccfg-icon-btn:hover {
+    background: rgba(255, 255, 255, 0.2);
+    border-color: #ffffff;
+    color: #ffffff;
+}
+.ccfg-category-item.is-active .ccfg-category-actions .ccfg-icon-btn-danger:hover {
+    background: #dc2626;
+    border-color: #dc2626;
+    color: #ffffff;
 }
 
 /* ---------- Table (right panel) ---------- */

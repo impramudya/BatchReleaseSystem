@@ -293,31 +293,36 @@ html.dark .bfm-question-note-input {
 }
 
 .bfm-answer-c:has(input:checked) {
-    background: #EBF2EC;
-    border-color: #d4e7cd;
-    color: #1A3E21;
+    background: #23522C;
+    border-color: #23522C;
+    color: #ffffff;
 }
 html.dark .bfm-answer-c:has(input:checked) {
-    background: rgba(35, 82, 44, 0.2);
-    border-color: #23522C;
-    color: #87bd40;
+    background: #23522C;
+    border-color: #2e6b3a;
+    color: #ffffff;
 }
 
 .bfm-answer-nc:has(input:checked) {
-    background: #fee2e2;
-    border-color: #fca5a5;
-    color: #dc2626;
+    background: #dc2626;
+    border-color: #dc2626;
+    color: #ffffff;
 }
 html.dark .bfm-answer-nc:has(input:checked) {
-    background: rgba(220, 38, 38, 0.2);
-    border-color: #ef4444;
-    color: #f87171;
+    background: #b91c1c;
+    border-color: #dc2626;
+    color: #ffffff;
 }
 
 .bfm-answer-na:has(input:checked) {
-    background: #f0f2f0;
-    border-color: var(--border);
-    color: var(--text-secondary);
+    background: #64748b;
+    border-color: #64748b;
+    color: #ffffff;
+}
+html.dark .bfm-answer-na:has(input:checked) {
+    background: #475569;
+    border-color: #64748b;
+    color: #ffffff;
 }
 
 /* ---------- Progress ---------- */

@@ -196,51 +196,68 @@ html.dark .brp-table tbody tr:hover {
     border-bottom-right-radius: inherit;
 }
 
-/* ---------- Status badge (Solid, 6px Radius, High Contrast) ---------- */
+/* ---------- Status text (Clean colored text, no box) ---------- */
 .brp-badge {
     display: inline-flex;
     align-items: center;
     font-family: "Poppins", sans-serif;
-    font-size: 0.72rem;
+    font-size: 0.82rem;
     font-weight: 600;
-    padding: 0.28rem 0.65rem;
-    border-radius: 6px !important;
-    color: #ffffff !important;
-    border: 1px solid transparent;
+    padding: 0 !important;
+    background: transparent !important;
+    border: none !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+    line-height: 1.4;
+    white-space: nowrap;
 }
 .brp-badge-draft {
-    color: #ffffff !important;
-    background: #64748b !important;
+    color: #64748b !important;
+    background: transparent !important;
 }
 .brp-badge-waiting,
 .brp-badge-waiting_supervisor,
 .brp-badge-waiting_manager,
 .brp-badge-submitted {
-    color: #ffffff !important;
-    background: #d97706 !important;
+    color: #d97706 !important;
+    background: transparent !important;
 }
 .brp-badge-released {
-    color: #ffffff !important;
-    background: #23522C !important;
+    color: #1b7a3a !important;
+    background: transparent !important;
 }
 .brp-badge-rejected {
-    color: #ffffff !important;
-    background: #dc2626 !important;
+    color: #dc2626 !important;
+    background: transparent !important;
 }
 
-/* ---------- Line badge (Stripping/Bottling/Toll Out) ---------- */
+html.dark .brp-badge-draft {
+    color: #94a3b8 !important;
+}
+html.dark .brp-badge-waiting,
+html.dark .brp-badge-waiting_supervisor,
+html.dark .brp-badge-waiting_manager,
+html.dark .brp-badge-submitted {
+    color: #fbbf24 !important;
+}
+html.dark .brp-badge-released {
+    color: #4ade80 !important;
+}
+html.dark .brp-badge-rejected {
+    color: #f87171 !important;
+}
+
+/* ---------- Line text (Stripping/Bottling/Toll Out) ---------- */
 .brp-line {
-    display: inline-flex;
-    align-items: center;
-    font-family: "Poppins", sans-serif;
-    font-size: 0.7rem;
-    font-weight: 600;
-    padding: 0.26rem 0.65rem;
-    border-radius: 6px;
+    display: inline;
+    padding: 0 !important;
+    background: transparent !important;
+    border: none !important;
+    border-radius: 0 !important;
+    font-size: 0.85rem;
+    font-weight: normal;
+    color: inherit;
     white-space: nowrap;
-    background: #f0f2f0;
-    color: var(--text-secondary);
-    border: 1px solid var(--border);
 }
 
 /* ---------- Icon button (view) ---------- */
@@ -363,29 +380,34 @@ html.dark .brp-table tbody tr:hover {
     font-weight: 600;
 }
 .brp-answer-c {
-    background: #EBF2EC;
-    border-color: #d4e7cd;
-    color: #1A3E21;
+    background: #23522C;
+    border-color: #23522C;
+    color: #ffffff;
 }
 html.dark .brp-answer-c {
-    background: rgba(35, 82, 44, 0.2);
-    border-color: #23522C;
-    color: #87bd40;
+    background: #23522C;
+    border-color: #2e6b3a;
+    color: #ffffff;
 }
 .brp-answer-nc {
-    background: #fee2e2;
-    border-color: #fca5a5;
-    color: #dc2626;
+    background: #dc2626;
+    border-color: #dc2626;
+    color: #ffffff;
 }
 html.dark .brp-answer-nc {
-    background: rgba(220, 38, 38, 0.2);
-    border-color: #ef4444;
-    color: #f87171;
+    background: #b91c1c;
+    border-color: #dc2626;
+    color: #ffffff;
 }
 .brp-answer-na {
-    background: #f0f2f0;
-    border-color: var(--border);
-    color: var(--text-secondary);
+    background: #64748b;
+    border-color: #64748b;
+    color: #ffffff;
+}
+html.dark .brp-answer-na {
+    background: #475569;
+    border-color: #64748b;
+    color: #ffffff;
 }
 
 .brp-question-keterangan {

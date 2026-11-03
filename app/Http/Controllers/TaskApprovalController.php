@@ -21,9 +21,9 @@ class TaskApprovalController extends Controller
         $base = Batch::query()->with([
             'product:id,name,product_code',
             'productionLine:id,name,code,parent_id',
-            'creator:id,name',
-            'supervisor:id,name',
-            'manager:id,name'
+            'creator:id,name,initial',
+            'supervisor:id,name,initial',
+            'manager:id,name,initial'
         ]);
 
         if ($role === 'Supervisor') {

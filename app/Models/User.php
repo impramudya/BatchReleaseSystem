@@ -47,6 +47,25 @@ class User extends Authenticatable
         return $this->status === 'inactive' || !is_null($this->locked_at);
     }
 
+    public function getDisplayInitialAttribute(): string
+    {
+        if (!empty($this->initial)) {
+            return strtoupper(trim($this->initial));
+        }
+
+        if (empty($this->name)) {
+            return '-';
+        }
+
+        $words = preg_split('/\s+/', trim($name));
+        $initials = '';
+        foreach ($words as $w) {
+            $initials .= mb_substr($w, 0, 1);
+        }
+
+        return strtoupper($initials) ?: '-';
+    }
+
     public function lockAccount(): void
     {
         $this->update([

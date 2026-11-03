@@ -4,7 +4,7 @@
 @section('page-title', 'Checklist Configuration')
 
 @push('styles')
-    <link rel="stylesheet" href="{{ asset('css/checklist-config.css') }}?v=4">
+    <link rel="stylesheet" href="{{ asset('css/checklist-config.css') }}?v={{ filemtime(public_path('css/checklist-config.css')) }}">
 @endpush
 
 @section('content')

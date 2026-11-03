@@ -737,50 +737,68 @@ html.dark .brp-btn-secondary:hover {
     color: var(--text-primary);
 }
 
-/* Badges - Solid Colors with 6px Border Radius & High Contrast */
+/* Status Labels - Clean Colored Text (No Box / Border) */
 .brp-badge {
     display: inline-flex;
     align-items: center;
-    padding: 0.25rem 0.65rem;
-    font-size: 0.75rem;
+    padding: 0 !important;
+    font-size: 0.82rem;
     font-weight: 600;
-    border-radius: 6px;
     line-height: 1.4;
     text-transform: capitalize;
-    color: #ffffff !important;
-    border: 1px solid transparent;
+    background: transparent !important;
+    border: none !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+    white-space: nowrap;
 }
 
 .brp-badge-draft {
-    background-color: #64748b !important;
-    color: #ffffff !important;
+    background-color: transparent !important;
+    color: #64748b !important;
 }
 .brp-badge-waiting,
 .brp-badge-submitted,
 .brp-badge-waiting_supervisor,
 .brp-badge-waiting_manager {
-    background-color: #d97706 !important;
-    color: #ffffff !important;
+    background-color: transparent !important;
+    color: #d97706 !important;
 }
 .brp-badge-released {
-    background-color: #23522C !important;
-    color: #ffffff !important;
+    background-color: transparent !important;
+    color: #1b7a3a !important;
 }
 .brp-badge-rejected {
-    background-color: #dc2626 !important;
-    color: #ffffff !important;
+    background-color: transparent !important;
+    color: #dc2626 !important;
 }
 
-/* Production Line Badges */
+html.dark .brp-badge-draft {
+    color: #94a3b8 !important;
+}
+html.dark .brp-badge-waiting,
+html.dark .brp-badge-submitted,
+html.dark .brp-badge-waiting_supervisor,
+html.dark .brp-badge-waiting_manager {
+    color: #fbbf24 !important;
+}
+html.dark .brp-badge-released {
+    color: #4ade80 !important;
+}
+html.dark .brp-badge-rejected {
+    color: #f87171 !important;
+}
+
+/* Production Line Text */
 .brp-line {
-    display: inline-block;
-    padding: 0.2rem 0.55rem;
-    font-size: 0.72rem;
-    font-weight: 500;
-    border-radius: 6px;
-    background: #f0f2f0;
-    color: var(--text-secondary);
-    border: 1px solid var(--border);
+    display: inline;
+    padding: 0 !important;
+    background: transparent !important;
+    border: none !important;
+    border-radius: 0 !important;
+    font-size: 0.85rem;
+    font-weight: normal;
+    color: inherit;
 }
 
 /* Table Standardizations */

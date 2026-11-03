@@ -85,6 +85,41 @@ class Batch extends Model
         return $this->manager_name ?? $this->manager?->name ?? '-';
     }
 
+    public function getCreatorInitialAttribute(): string
+    {
+        return $this->resolveInitial($this->creator, $this->creator_name);
+    }
+
+    public function getSupervisorInitialAttribute(): string
+    {
+        return $this->resolveInitial($this->supervisor, $this->supervisor_name);
+    }
+
+    public function getManagerInitialAttribute(): string
+    {
+        return $this->resolveInitial($this->manager, $this->manager_name);
+    }
+
+    protected function resolveInitial(?User $user, ?string $fallbackName): string
+    {
+        if ($user && !empty($user->initial)) {
+            return strtoupper(trim($user->initial));
+        }
+
+        $name = $user?->name ?: $fallbackName;
+        if (empty($name) || $name === '-') {
+            return '-';
+        }
+
+        $words = preg_split('/\s+/', trim($name));
+        $initials = '';
+        foreach ($words as $w) {
+            $initials .= mb_substr($w, 0, 1);
+        }
+
+        return strtoupper($initials) ?: '-';
+    }
+
     public function answers(): HasMany
     {
         return $this->hasMany(BatchEvaluationAnswer::class);
