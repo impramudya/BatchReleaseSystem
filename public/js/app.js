@@ -286,19 +286,30 @@ bindNavToggles();
                 currentHeaderActions.innerHTML = newHeaderActions ? newHeaderActions.innerHTML : "";
             }
 
-            // 4. Dynamically load any new stylesheet links from <head>
+            // 4. Dynamically load and await any new stylesheet links from <head>
             const existingLinks = new Set(
                 Array.from(document.querySelectorAll('link[rel="stylesheet"]')).map(l => l.getAttribute("href"))
             );
+            const stylePromises = [];
             doc.querySelectorAll('link[rel="stylesheet"]').forEach(link => {
                 const href = link.getAttribute("href");
                 if (href && !existingLinks.has(href)) {
                     const newLink = document.createElement("link");
                     newLink.rel = "stylesheet";
                     newLink.href = href;
+                    const p = new Promise(resolve => {
+                        newLink.onload = resolve;
+                        newLink.onerror = resolve;
+                        setTimeout(resolve, 800);
+                    });
+                    stylePromises.push(p);
                     document.head.appendChild(newLink);
                 }
             });
+
+            if (stylePromises.length > 0) {
+                await Promise.all(stylePromises);
+            }
 
             // 5. Update Sidebar Nav (Active menu classes, badge counts, accordion states)
             const currentNav = document.querySelector(".brp-nav");

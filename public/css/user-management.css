@@ -489,19 +489,22 @@ html.dark .um-status.locked {
     background: rgba(15, 23, 42, 0.55);
     backdrop-filter: blur(3px);
     -webkit-backdrop-filter: blur(3px);
-    display: flex;
+    display: none;
     align-items: center;
     justify-content: center;
     z-index: 9998;
-    opacity: 0;
-    visibility: hidden;
-    transition:
-        opacity 0.2s cubic-bezier(0.4, 0, 0.2, 1),
-        visibility 0.2s;
 }
 .um-modal-overlay.show {
-    opacity: 1;
-    visibility: visible;
+    display: flex;
+    animation: umFadeIn 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+}
+@keyframes umFadeIn {
+    from {
+        opacity: 0;
+    }
+    to {
+        opacity: 1;
+    }
 }
 .um-modal {
     background: #ffffff;

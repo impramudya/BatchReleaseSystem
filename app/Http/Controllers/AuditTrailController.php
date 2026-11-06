@@ -59,7 +59,7 @@ class AuditTrailController extends Controller
 
     public function exportPdf(Request $request)
     {
-        $maxPdfLimit = 500;
+        $maxPdfLimit = 1500;
         $allLogs = $this->buildLogs($request);
         $totalCount = $allLogs->count();
         $isTruncated = $totalCount > $maxPdfLimit;
@@ -103,9 +103,9 @@ class AuditTrailController extends Controller
         $actionFilter = $f['action'];
 
         $shouldQueryBatches = empty($actionFilter) || $actionFilter === 'create';
-        $shouldQueryApprovals = empty($actionFilter) || in_array($actionFilter, ['approved', 'rejected'], true);
+        $shouldQueryApprovals = empty($actionFilter) || in_array($actionFilter, ['approved', 'rejected', 'returned'], true);
         $shouldQueryLogins = empty($actionFilter) || in_array($actionFilter, ['login', 'logout'], true);
-        $shouldQueryActivities = empty($actionFilter) || !in_array($actionFilter, ['create', 'approved', 'rejected', 'login', 'logout'], true) || in_array($actionFilter, ['login', 'logout'], true);
+        $shouldQueryActivities = empty($actionFilter) || !in_array($actionFilter, ['create', 'approved', 'rejected', 'returned', 'login', 'logout'], true) || in_array($actionFilter, ['login', 'logout'], true);
 
         $batches = collect();
         if ($shouldQueryBatches) {

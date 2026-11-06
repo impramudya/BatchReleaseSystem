@@ -1120,3 +1120,14 @@ a.brp-pager-link:hover {
     pointer-events: none;
 }
 
+/* ==========================================================================
+   Modals & Overlays Base State (Prevent FOUC & Navigation Flashing)
+   ========================================================================== */
+.um-modal-overlay:not(.show),
+.pm-modal-overlay:not(.show),
+.tap-modal-backdrop:not(.open),
+.ccfg-modal-overlay:not(.is-open) {
+    display: none !important;
+}
+
+

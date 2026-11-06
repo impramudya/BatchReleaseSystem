@@ -216,6 +216,18 @@
 
                 <label for="tap-modal-note" id="tap-modal-note-label">Remarks (optional)</label>
                 <textarea id="tap-modal-note" name="note" rows="3" placeholder="Enter remarks or reason here..."></textarea>
+
+                {{-- Electronic Signature Authentication --}}
+                <div class="tap-modal-esign">
+                    <p>
+                        By confirming with your password, you certify that you have reviewed the batch records and attest to this action.
+                    </p>
+                    <label for="tap-modal-password">
+                        Confirm Password <span style="color: #ef4444;">*</span>
+                    </label>
+                    <input type="password" id="tap-modal-password" name="password" required autocomplete="current-password" placeholder="Enter your login password">
+                </div>
+
                 <p class="tap-modal-error" id="tap-modal-error"></p>
 
                 <div class="tap-modal-actions">

@@ -5,6 +5,7 @@
     const batchLabel = document.getElementById("tap-modal-batch");
     const noteLabel = document.getElementById("tap-modal-note-label");
     const noteInput = document.getElementById("tap-modal-note");
+    const passwordInput = document.getElementById("tap-modal-password");
     const submitBtn = document.getElementById("tap-modal-submit");
     const cancelBtn = document.getElementById("tap-modal-cancel");
     const errorEl = document.getElementById("tap-modal-error");
@@ -61,6 +62,7 @@
         currentAction = action;
         form.setAttribute("action", url);
         noteInput.value = "";
+        if (passwordInput) passwordInput.value = "";
         errorEl.classList.remove("show");
         batchLabel.textContent = "Batch: " + batchNumber;
 
@@ -198,6 +200,13 @@
     });
 
     form.addEventListener("submit", function (e) {
+        if (passwordInput && !passwordInput.value.trim()) {
+            e.preventDefault();
+            errorEl.textContent = "Please enter your password for electronic signature.";
+            errorEl.classList.add("show");
+            return;
+        }
+
         if ((currentAction === "reject" || currentAction === "return") && !noteInput.value.trim()) {
             e.preventDefault();
             errorEl.textContent = (currentAction === "return" ? "Return reason" : "Rejection reason") + " is required.";

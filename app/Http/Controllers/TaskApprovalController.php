@@ -9,6 +9,7 @@ use App\Notifications\BatchStatusNotification;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Log;
 
 class TaskApprovalController extends Controller
@@ -78,6 +79,7 @@ class TaskApprovalController extends Controller
 
         $validationRules = [
             'note' => ['nullable', 'string'],
+            'password' => ['required', 'string'],
         ];
 
         if ($step === 'supervisor') {
@@ -90,6 +92,11 @@ class TaskApprovalController extends Controller
         }
 
         $validated = $request->validate($validationRules);
+
+        // Electronic Signature Authentication (21 CFR Part 11)
+        if (! Hash::check($validated['password'], $user->password)) {
+            return back()->with('error', 'Electronic Signature failed: Incorrect account password.')->withInput();
+        }
 
         $penyimpanganItems = null;
         $changeControlItems = null;
@@ -107,81 +114,85 @@ class TaskApprovalController extends Controller
             );
         }
 
-        DB::transaction(function () use ($batch, $user, $step, $validated, $penyimpanganItems, $changeControlItems) {
-            $lockedBatch = Batch::where('id', $batch->id)->lockForUpdate()->first();
-            if (!$lockedBatch) {
-                return;
-            }
+        try {
+            DB::transaction(function () use ($batch, $user, $step, $validated, $penyimpanganItems, $changeControlItems) {
+                $lockedBatch = Batch::where('id', $batch->id)->lockForUpdate()->first();
+                if (!$lockedBatch) {
+                    throw new \RuntimeException('Batch not found.');
+                }
 
-            $expectedStatus = $step === 'supervisor' ? 'submitted' : 'waiting_manager';
-            if ($lockedBatch->status !== $expectedStatus) {
-                return;
-            }
+                $expectedStatus = $step === 'supervisor' ? 'submitted' : 'waiting_manager';
+                if ($lockedBatch->status !== $expectedStatus) {
+                    throw new \RuntimeException("Batch is no longer awaiting approval (current status: {$lockedBatch->status}).");
+                }
 
-            $affected = BatchApproval::where('batch_id', $lockedBatch->id)
-                ->where('step', $step)
-                ->where('status', 'pending')
-                ->update([
-                    'user_id' => $user->id,
-                    'user_name' => $user->name,
-                    'status' => 'approved',
-                    'note' => $validated['note'] ?? null,
-                    'acted_at' => now(),
-                ]);
+                $affected = BatchApproval::where('batch_id', $lockedBatch->id)
+                    ->where('step', $step)
+                    ->where('status', 'pending')
+                    ->update([
+                        'user_id' => $user->id,
+                        'user_name' => $user->name,
+                        'status' => 'approved',
+                        'note' => $validated['note'] ?? null,
+                        'acted_at' => now(),
+                    ]);
 
-            if ($affected === 0) {
-                return;
-            }
+                if ($affected === 0) {
+                    throw new \RuntimeException('Pending approval record was not found or has already been processed.');
+                }
 
-            if ($step === 'supervisor') {
-                $lockedBatch->update([
-                    'status' => 'waiting_manager',
-                    'supervisor_id' => $user->id,
-                    'supervisor_name' => $user->name,
-                    'laporan_penyimpangan' => $validated['laporan_penyimpangan'],
-                    'penyimpangan_items' => $penyimpanganItems,
-                    'change_control' => $validated['change_control'],
-                    'change_control_items' => $changeControlItems,
-                ]);
+                if ($step === 'supervisor') {
+                    $lockedBatch->update([
+                        'status' => 'waiting_manager',
+                        'supervisor_id' => $user->id,
+                        'supervisor_name' => $user->name,
+                        'laporan_penyimpangan' => $validated['laporan_penyimpangan'],
+                        'penyimpangan_items' => $penyimpanganItems,
+                        'change_control' => $validated['change_control'],
+                        'change_control_items' => $changeControlItems,
+                    ]);
 
-                // Naik ke tahap Manager -> notif ke manager yang dipilih di batch ini
-                $manager = User::find($lockedBatch->manager_id) ?: $lockedBatch->manager;
-                if ($manager) {
-                    try {
-                        $manager->notify(new BatchStatusNotification(
-                            $lockedBatch,
-                            "[Action Required] Batch #{$lockedBatch->batch_number} - Final Approval Required",
-                            "Batch #{$lockedBatch->batch_number} has been reviewed and approved by Supervisor " . $user->name . " and is now awaiting your final approval.",
-                            route('task-approval.index')
-                        ));
-                    } catch (\Throwable $e) {
-                        \Illuminate\Support\Facades\Log::error('Failed sending email to manager: ' . $e->getMessage());
+                    // Naik ke tahap Manager -> notif ke manager yang dipilih di batch ini
+                    $manager = User::find($lockedBatch->manager_id) ?: $lockedBatch->manager;
+                    if ($manager) {
+                        try {
+                            $manager->notify(new BatchStatusNotification(
+                                $lockedBatch,
+                                "[Action Required] Batch #{$lockedBatch->batch_number} - Final Approval Required",
+                                "Batch #{$lockedBatch->batch_number} has been reviewed and approved by Supervisor " . $user->name . " and is now awaiting your final approval.",
+                                route('task-approval.index')
+                            ));
+                        } catch (\Throwable $e) {
+                            \Illuminate\Support\Facades\Log::error('Failed sending email to manager: ' . $e->getMessage());
+                        }
+                    }
+                } elseif ($step === 'manager') {
+                    $lockedBatch->update([
+                        'status' => 'released',
+                        'manager_id' => $user->id,
+                        'manager_name' => $user->name,
+                        'released_at' => now(),
+                    ]);
+
+                    // Selesai semua approval -> notif ke pembuat batch
+                    $creator = User::find($lockedBatch->created_by) ?: $lockedBatch->creator;
+                    if ($creator) {
+                        try {
+                            $creator->notify(new BatchStatusNotification(
+                                $lockedBatch,
+                                "Batch #{$lockedBatch->batch_number} has been Released",
+                                "Batch #{$lockedBatch->batch_number} has been approved by Manager " . $user->name . " and is now released.",
+                                route('batch-repository.show', $lockedBatch)
+                            ));
+                        } catch (\Throwable $e) {
+                            \Illuminate\Support\Facades\Log::error('Failed sending email to creator: ' . $e->getMessage());
+                        }
                     }
                 }
-            } elseif ($step === 'manager') {
-                $lockedBatch->update([
-                    'status' => 'released',
-                    'manager_id' => $user->id,
-                    'manager_name' => $user->name,
-                    'released_at' => now(),
-                ]);
-
-                // Selesai semua approval -> notif ke pembuat batch
-                $creator = User::find($lockedBatch->created_by) ?: $lockedBatch->creator;
-                if ($creator) {
-                    try {
-                        $creator->notify(new BatchStatusNotification(
-                            $lockedBatch,
-                            "Batch #{$lockedBatch->batch_number} has been Released",
-                            "Batch #{$lockedBatch->batch_number} has been approved by Manager " . $user->name . " and is now released.",
-                            route('batch-repository.show', $lockedBatch)
-                        ));
-                    } catch (\Throwable $e) {
-                        \Illuminate\Support\Facades\Log::error('Failed sending email to creator: ' . $e->getMessage());
-                    }
-                }
-            }
-        });
+            });
+        } catch (\Throwable $e) {
+            return back()->with('error', 'Approval failed: ' . $e->getMessage())->withInput();
+        }
 
         return back()->with('status', 'Batch successfully approved.');
     }
@@ -194,54 +205,64 @@ class TaskApprovalController extends Controller
 
         $validated = $request->validate([
             'note' => ['required', 'string'],
+            'password' => ['required', 'string'],
         ]);
 
-        DB::transaction(function () use ($batch, $user, $step, $validated) {
-            $lockedBatch = Batch::where('id', $batch->id)->lockForUpdate()->first();
-            if (!$lockedBatch || !in_array($lockedBatch->status, ['submitted', 'waiting_manager'], true)) {
-                return;
-            }
+        // Electronic Signature Authentication (21 CFR Part 11)
+        if (! Hash::check($validated['password'], $user->password)) {
+            return back()->with('error', 'Electronic Signature failed: Incorrect account password.')->withInput();
+        }
 
-            $affected = BatchApproval::where('batch_id', $lockedBatch->id)
-                ->where('step', $step)
-                ->where('status', 'pending')
-                ->update([
-                    'user_id' => $user->id,
-                    'user_name' => $user->name,
-                    'status' => 'rejected',
-                    'note' => $validated['note'],
-                    'acted_at' => now(),
-                ]);
-
-            if ($affected === 0) {
-                return;
-            }
-
-            $batchUpdates = ['status' => 'rejected'];
-            if ($step === 'supervisor') {
-                $batchUpdates['supervisor_id'] = $user->id;
-                $batchUpdates['supervisor_name'] = $user->name;
-            } elseif ($step === 'manager') {
-                $batchUpdates['manager_id'] = $user->id;
-                $batchUpdates['manager_name'] = $user->name;
-            }
-            $lockedBatch->update($batchUpdates);
-
-            // Ditolak di step manapun -> notif ke pembuat batch
-            $creator = User::find($lockedBatch->created_by) ?: $lockedBatch->creator;
-            if ($creator) {
-                try {
-                    $creator->notify(new BatchStatusNotification(
-                        $lockedBatch,
-                        "Batch #{$lockedBatch->batch_number} has been Rejected",
-                        "Batch #{$lockedBatch->batch_number} was rejected at the " . ucfirst($step) . " stage by " . $user->name . ". Reason: " . $validated['note'],
-                        route('batch-form.edit', $lockedBatch)
-                    ));
-                } catch (\Throwable $e) {
-                    \Illuminate\Support\Facades\Log::error('Failed sending rejection email: ' . $e->getMessage());
+        try {
+            DB::transaction(function () use ($batch, $user, $step, $validated) {
+                $lockedBatch = Batch::where('id', $batch->id)->lockForUpdate()->first();
+                if (!$lockedBatch || !in_array($lockedBatch->status, ['submitted', 'waiting_manager'], true)) {
+                    throw new \RuntimeException('Batch is no longer awaiting approval.');
                 }
-            }
-        });
+
+                $affected = BatchApproval::where('batch_id', $lockedBatch->id)
+                    ->where('step', $step)
+                    ->where('status', 'pending')
+                    ->update([
+                        'user_id' => $user->id,
+                        'user_name' => $user->name,
+                        'status' => 'rejected',
+                        'note' => $validated['note'],
+                        'acted_at' => now(),
+                    ]);
+
+                if ($affected === 0) {
+                    throw new \RuntimeException('Pending approval record was not found or has already been processed.');
+                }
+
+                $batchUpdates = ['status' => 'rejected'];
+                if ($step === 'supervisor') {
+                    $batchUpdates['supervisor_id'] = $user->id;
+                    $batchUpdates['supervisor_name'] = $user->name;
+                } elseif ($step === 'manager') {
+                    $batchUpdates['manager_id'] = $user->id;
+                    $batchUpdates['manager_name'] = $user->name;
+                }
+                $lockedBatch->update($batchUpdates);
+
+                // Ditolak di step manapun -> notif ke pembuat batch
+                $creator = User::find($lockedBatch->created_by) ?: $lockedBatch->creator;
+                if ($creator) {
+                    try {
+                        $creator->notify(new BatchStatusNotification(
+                            $lockedBatch,
+                            "Batch #{$lockedBatch->batch_number} has been Rejected",
+                            "Batch #{$lockedBatch->batch_number} was rejected at the " . ucfirst($step) . " stage by " . $user->name . ". Reason: " . $validated['note'],
+                            route('batch-form.edit', $lockedBatch)
+                        ));
+                    } catch (\Throwable $e) {
+                        \Illuminate\Support\Facades\Log::error('Failed sending rejection email: ' . $e->getMessage());
+                    }
+                }
+            });
+        } catch (\Throwable $e) {
+            return back()->with('error', 'Rejection failed: ' . $e->getMessage())->withInput();
+        }
 
         return back()->with('status', 'Batch has been rejected.');
     }
@@ -254,22 +275,29 @@ class TaskApprovalController extends Controller
 
         $validated = $request->validate([
             'note' => ['required', 'string', 'max:65535'],
+            'password' => ['required', 'string'],
         ]);
 
-        DB::transaction(function () use ($batch, $user, $step, $validated, $request) {
-            $lockedBatch = Batch::where('id', $batch->id)->lockForUpdate()->first();
-            if (!$lockedBatch || !in_array($lockedBatch->status, ['submitted', 'waiting_manager'], true)) {
-                return;
-            }
+        // Electronic Signature Authentication (21 CFR Part 11)
+        if (! Hash::check($validated['password'], $user->password)) {
+            return back()->with('error', 'Electronic Signature failed: Incorrect account password.')->withInput();
+        }
 
-            $pendingApproval = BatchApproval::where('batch_id', $lockedBatch->id)
-                ->where('step', $step)
-                ->where('status', 'pending')
-                ->first();
+        try {
+            DB::transaction(function () use ($batch, $user, $step, $validated, $request) {
+                $lockedBatch = Batch::where('id', $batch->id)->lockForUpdate()->first();
+                if (!$lockedBatch || !in_array($lockedBatch->status, ['submitted', 'waiting_manager'], true)) {
+                    throw new \RuntimeException('Batch is no longer awaiting approval.');
+                }
 
-            if (!$pendingApproval) {
-                return;
-            }
+                $pendingApproval = BatchApproval::where('batch_id', $lockedBatch->id)
+                    ->where('step', $step)
+                    ->where('status', 'pending')
+                    ->first();
+
+                if (!$pendingApproval) {
+                    throw new \RuntimeException('Pending approval record was not found or has already been processed.');
+                }
 
             $now = now();
             $pendingApproval->update([
@@ -373,6 +401,9 @@ class TaskApprovalController extends Controller
                 }
             }
         });
+        } catch (\Throwable $e) {
+            return back()->with('error', 'Return failed: ' . $e->getMessage())->withInput();
+        }
 
         $message = ($step === 'manager')
             ? 'Batch has been returned to Supervisor.'

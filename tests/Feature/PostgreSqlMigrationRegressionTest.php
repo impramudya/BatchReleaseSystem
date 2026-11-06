@@ -239,4 +239,62 @@ class PostgreSqlMigrationRegressionTest extends TestCase
             'status' => 'draft',
         ]);
     }
+
+    public function test_10_electronic_signature_authentication_on_approval(): void
+    {
+        $supervisor = User::where('role', 'Supervisor')->first();
+        $this->assertNotNull($supervisor);
+
+        $product = Product::first();
+        $line = ProductionLine::first();
+
+        $batch = Batch::create([
+            'product_id' => $product->id,
+            'production_line_id' => $line->id,
+            'batch_number' => 'ESIGN-TEST-' . time(),
+            'manufacturer' => 'Pharma Test',
+            'production_type' => 'in_house',
+            'batch_date' => now()->toDateString(),
+            'supervisor_id' => $supervisor->id,
+            'status' => 'submitted',
+        ]);
+
+        BatchApproval::create([
+            'batch_id' => $batch->id,
+            'step' => 'supervisor',
+            'order_no' => 1,
+            'status' => 'pending',
+        ]);
+
+        // Wrong password attempt
+        $response = $this->actingAs($supervisor)->post(route('task-approval.approve', $batch), [
+            'password' => 'WrongPassword123!',
+            'laporan_penyimpangan' => 'tidak',
+            'change_control' => 'tidak',
+        ]);
+
+        $response->assertSessionHas('error');
+        $this->assertEquals('submitted', $batch->fresh()->status);
+
+        $batch->approvals()->delete();
+        $batch->delete();
+    }
+
+    public function test_11_audit_trail_role_protection(): void
+    {
+        $admin = User::where('role', 'Admin')->first();
+
+        if ($admin) {
+            // Admin role should be denied from /audit-trail (only SPV, Manager, System Admin allowed)
+            $response = $this->actingAs($admin)->get(route('audit-trail.index'));
+            $response->assertStatus(403);
+        }
+
+        $supervisor = User::where('role', 'Supervisor')->first();
+        if ($supervisor) {
+            // Supervisor should be allowed
+            $response = $this->actingAs($supervisor)->get(route('audit-trail.index'));
+            $response->assertStatus(200);
+        }
+    }
 }
