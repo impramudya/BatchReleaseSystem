@@ -12,7 +12,12 @@ return new class extends Migration
      */
     public function up(): void
     {
-        DB::statement("ALTER TABLE batches MODIFY status ENUM('draft', 'submitted', 'waiting_manager', 'released', 'rejected', 'reopened') NOT NULL DEFAULT 'draft'");
+        if (DB::getDriverName() === 'mysql') {
+            DB::statement("ALTER TABLE batches MODIFY status ENUM('draft', 'submitted', 'waiting_manager', 'released', 'rejected', 'reopened') NOT NULL DEFAULT 'draft'");
+        } elseif (DB::getDriverName() === 'pgsql') {
+            DB::statement("ALTER TABLE batches DROP CONSTRAINT IF EXISTS batches_status_check");
+            DB::statement("ALTER TABLE batches ADD CONSTRAINT batches_status_check CHECK (status IN ('draft', 'submitted', 'waiting_manager', 'released', 'rejected', 'reopened'))");
+        }
     }
 
     /**
@@ -20,6 +25,11 @@ return new class extends Migration
      */
     public function down(): void
     {
-        DB::statement("ALTER TABLE batches MODIFY status ENUM('draft', 'submitted', 'waiting_manager', 'released', 'rejected') NOT NULL DEFAULT 'draft'");
+        if (DB::getDriverName() === 'mysql') {
+            DB::statement("ALTER TABLE batches MODIFY status ENUM('draft', 'submitted', 'waiting_manager', 'released', 'rejected') NOT NULL DEFAULT 'draft'");
+        } elseif (DB::getDriverName() === 'pgsql') {
+            DB::statement("ALTER TABLE batches DROP CONSTRAINT IF EXISTS batches_status_check");
+            DB::statement("ALTER TABLE batches ADD CONSTRAINT batches_status_check CHECK (status IN ('draft', 'submitted', 'waiting_manager', 'released', 'rejected'))");
+        }
     }
 };
