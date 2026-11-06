@@ -246,6 +246,141 @@ class TaskApprovalController extends Controller
         return back()->with('status', 'Batch has been rejected.');
     }
 
+    public function return(Request $request, Batch $batch): RedirectResponse
+    {
+        $user = $request->user();
+        $step = $this->currentStepFor($batch);
+        $this->authorizeAction($batch, $user, $step);
+
+        $validated = $request->validate([
+            'note' => ['required', 'string', 'max:65535'],
+        ]);
+
+        DB::transaction(function () use ($batch, $user, $step, $validated, $request) {
+            $lockedBatch = Batch::where('id', $batch->id)->lockForUpdate()->first();
+            if (!$lockedBatch || !in_array($lockedBatch->status, ['submitted', 'waiting_manager'], true)) {
+                return;
+            }
+
+            $pendingApproval = BatchApproval::where('batch_id', $lockedBatch->id)
+                ->where('step', $step)
+                ->where('status', 'pending')
+                ->first();
+
+            if (!$pendingApproval) {
+                return;
+            }
+
+            $now = now();
+            $pendingApproval->update([
+                'user_id' => $user->id,
+                'user_name' => $user->name,
+                'status' => 'returned',
+                'note' => $validated['note'],
+                'acted_at' => $now,
+            ]);
+
+            if ($step === 'manager') {
+                // Manager returns to Supervisor
+                $maxOrder = (int) ($lockedBatch->approvals()->max('order_no') ?? 3);
+
+                DB::table('batch_approvals')->insert([
+                    [
+                        'batch_id' => $lockedBatch->id,
+                        'step' => 'supervisor',
+                        'order_no' => $maxOrder + 1,
+                        'user_id' => $lockedBatch->supervisor_id,
+                        'user_name' => $lockedBatch->supervisor_name,
+                        'status' => 'pending',
+                        'note' => null,
+                        'acted_at' => null,
+                        'created_at' => $now,
+                        'updated_at' => $now,
+                    ],
+                    [
+                        'batch_id' => $lockedBatch->id,
+                        'step' => 'manager',
+                        'order_no' => $maxOrder + 2,
+                        'user_id' => $lockedBatch->manager_id,
+                        'user_name' => $lockedBatch->manager_name,
+                        'status' => 'pending',
+                        'note' => null,
+                        'acted_at' => null,
+                        'created_at' => $now,
+                        'updated_at' => $now,
+                    ],
+                ]);
+
+                $lockedBatch->update([
+                    'status' => 'submitted',
+                    'manager_id' => $user->id,
+                    'manager_name' => $user->name,
+                ]);
+
+                \App\Models\ActivityLog::create([
+                    'user_id' => $user->id,
+                    'action' => 'return',
+                    'action_label' => 'Return Batch',
+                    'target_type' => 'Batch',
+                    'target_id' => $lockedBatch->id,
+                    'details' => "Batch #{$lockedBatch->batch_number} was returned to Supervisor by Manager {$user->name}. Reason: " . $validated['note'],
+                    'ip_address' => $request->ip(),
+                ]);
+
+                $supervisor = User::find($lockedBatch->supervisor_id) ?: $lockedBatch->supervisor;
+                if ($supervisor) {
+                    try {
+                        $supervisor->notify(new BatchStatusNotification(
+                            $lockedBatch,
+                            "[Action Required] Batch #{$lockedBatch->batch_number} - Returned by Manager",
+                            "Batch #{$lockedBatch->batch_number} has been returned by Manager {$user->name} for review/correction. Reason: " . $validated['note'],
+                            route('task-approval.index')
+                        ));
+                    } catch (\Throwable $e) {
+                        \Illuminate\Support\Facades\Log::error('Failed sending return email to supervisor: ' . $e->getMessage());
+                    }
+                }
+            } elseif ($step === 'supervisor') {
+                // Supervisor returns to Admin
+                $lockedBatch->update([
+                    'status' => 'returned',
+                    'supervisor_id' => $user->id,
+                    'supervisor_name' => $user->name,
+                ]);
+
+                \App\Models\ActivityLog::create([
+                    'user_id' => $user->id,
+                    'action' => 'return',
+                    'action_label' => 'Return Batch',
+                    'target_type' => 'Batch',
+                    'target_id' => $lockedBatch->id,
+                    'details' => "Batch #{$lockedBatch->batch_number} was returned to Admin by Supervisor {$user->name}. Reason: " . $validated['note'],
+                    'ip_address' => $request->ip(),
+                ]);
+
+                $creator = User::find($lockedBatch->created_by) ?: $lockedBatch->creator;
+                if ($creator) {
+                    try {
+                        $creator->notify(new BatchStatusNotification(
+                            $lockedBatch,
+                            "[Action Required] Batch #{$lockedBatch->batch_number} - Returned for Correction",
+                            "Batch #{$lockedBatch->batch_number} was returned by Supervisor {$user->name} for correction. Reason: " . $validated['note'],
+                            route('batch-form.edit', $lockedBatch)
+                        ));
+                    } catch (\Throwable $e) {
+                        \Illuminate\Support\Facades\Log::error('Failed sending return email to creator: ' . $e->getMessage());
+                    }
+                }
+            }
+        });
+
+        $message = ($step === 'manager')
+            ? 'Batch has been returned to Supervisor.'
+            : 'Batch has been returned to Admin for correction.';
+
+        return back()->with('status', $message);
+    }
+
     private function currentStepFor(Batch $batch): string
     {
         return match ($batch->status) {

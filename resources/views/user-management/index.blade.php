@@ -74,7 +74,7 @@
                         <td class="um-email">{{ $user->role }}</td>
                         <td>
                             @if(!empty($user->locked_at))
-                                <span class="um-status" style="background:#fee2e2; color:#b91c1c; border-color:#fca5a5;" title="Locked at {{ $user->locked_at->format('d M Y H:i') }} (5 failed attempts)"><span class="dot" style="background:#ef4444;"></span> Locked</span>
+                                <span class="um-status locked" title="Locked at {{ $user->locked_at->format('d M Y H:i') }} (5 failed attempts)"><span class="dot"></span> Locked</span>
                             @elseif(($user->status ?? 'active') === 'active')
                                 <span class="um-status"><span class="dot"></span> Active</span>
                             @else

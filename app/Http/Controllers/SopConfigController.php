@@ -12,9 +12,9 @@ class SopConfigController extends Controller
     public function index(Request $request)
     {
         abort_unless(
-            in_array($request->user()?->role, ['System Administrator', 'Super Admin'], true),
+            in_array($request->user()?->role, ['Supervisor', 'System Administrator', 'Super Admin'], true),
             403,
-            'Only System Administrator can access SOP configuration.'
+            'Only Supervisor or System Administrator can access SOP configuration.'
         );
 
         $lines = ProductionLine::leaves()
@@ -28,9 +28,9 @@ class SopConfigController extends Controller
     public function update(Request $request)
     {
         abort_unless(
-            in_array($request->user()?->role, ['System Administrator', 'Super Admin'], true),
+            in_array($request->user()?->role, ['Supervisor', 'System Administrator', 'Super Admin'], true),
             403,
-            'Only System Administrator can update SOP configuration.'
+            'Only Supervisor or System Administrator can update SOP configuration.'
         );
 
         $validated = $request->validate([

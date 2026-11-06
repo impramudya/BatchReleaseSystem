@@ -522,6 +522,10 @@ html.dark .brp-keterangan-label {
     background: #dc2626 !important;
     color: #ffffff !important;
 }
+.brp-approval-returned {
+    background: #ea580c !important;
+    color: #ffffff !important;
+}
 .brp-approval-pending {
     background: #d97706 !important;
     color: #ffffff !important;

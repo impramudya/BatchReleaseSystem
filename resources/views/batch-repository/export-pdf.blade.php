@@ -62,5 +62,11 @@
         </tbody>
     </table>
 
+    @if (!empty($isTruncated))
+        <p style="font-size: 8px; color: #b91c1c; margin-top: 6px;">
+            * Menampilkan {{ $maxPdfLimit }} dari total {{ $totalCount }} batch untuk kestabilan memori sistem. Gunakan filter tanggal atau status untuk mempersempit data.
+        </p>
+    @endif
+
 </body>
 </html>

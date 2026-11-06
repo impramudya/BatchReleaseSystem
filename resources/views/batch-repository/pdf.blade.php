@@ -522,9 +522,9 @@
     </table>
 
     @php
-        $adminApproval = $batch->approvals->firstWhere('step', 'admin');
-        $supApproval = $batch->approvals->firstWhere('step', 'supervisor');
-        $mgrApproval = $batch->approvals->firstWhere('step', 'manager');
+        $adminApproval = $batch->approvals->where('step', 'admin')->sortByDesc('order_no')->first();
+        $supApproval = $batch->approvals->where('step', 'supervisor')->sortByDesc('order_no')->first();
+        $mgrApproval = $batch->approvals->where('step', 'manager')->sortByDesc('order_no')->first();
 
         $supInitial = $supApproval?->user?->initial 
             ?: $batch->supervisor?->initial 

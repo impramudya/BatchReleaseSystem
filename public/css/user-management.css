@@ -352,6 +352,15 @@ html.dark .um-role {
 .um-status.inactive {
     color: var(--content-text-soft);
 }
+.um-status.locked .dot {
+    background: #ef4444;
+}
+.um-status.locked {
+    color: #dc2626;
+}
+html.dark .um-status.locked {
+    color: #f87171;
+}
 
 .um-table th:last-child,
 .um-table td:last-child {

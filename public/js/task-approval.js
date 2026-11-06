@@ -68,6 +68,7 @@
             title.textContent = "Approve Batch";
             noteLabel.textContent = "Remarks (optional)";
             noteInput.required = false;
+            noteInput.placeholder = "Enter remarks or reason here...";
             submitBtn.textContent = "Approve";
             submitBtn.className = "brp-btn-primary";
 
@@ -77,10 +78,22 @@
             } else if (spvFields) {
                 spvFields.style.display = "none";
             }
+        } else if (action === "return") {
+            title.textContent = step === "manager" ? "Return Batch to Supervisor" : "Return Batch to Admin";
+            noteLabel.textContent = "Return Reason (required)";
+            noteInput.required = true;
+            noteInput.placeholder = "Enter reason for returning this batch...";
+            submitBtn.textContent = "Return Batch";
+            submitBtn.className = "tap-btn-return";
+
+            if (spvFields) {
+                spvFields.style.display = "none";
+            }
         } else {
             title.textContent = "Reject Batch";
             noteLabel.textContent = "Rejection Reason (required)";
             noteInput.required = true;
+            noteInput.placeholder = "Enter rejection reason here...";
             submitBtn.textContent = "Reject";
             submitBtn.className = "tap-btn-reject";
 
@@ -185,9 +198,9 @@
     });
 
     form.addEventListener("submit", function (e) {
-        if (currentAction === "reject" && !noteInput.value.trim()) {
+        if ((currentAction === "reject" || currentAction === "return") && !noteInput.value.trim()) {
             e.preventDefault();
-            errorEl.textContent = "Rejection reason is required.";
+            errorEl.textContent = (currentAction === "return" ? "Return reason" : "Rejection reason") + " is required.";
             errorEl.classList.add("show");
             return;
         }

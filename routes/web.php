@@ -20,13 +20,13 @@ use App\Http\Controllers\SopConfigController;
 
 Route::middleware('guest')->group(function () {
     Route::get('/login', [LoginController::class, 'showLoginForm'])->name('login');
-    Route::post('/login', [LoginController::class, 'login']);
+    Route::post('/login', [LoginController::class, 'login'])->middleware('throttle:5,1');
 
     Route::get('/forgot-password', [PasswordResetLinkController::class, 'create'])->name('password.request');
-    Route::post('/forgot-password', [PasswordResetLinkController::class, 'store'])->name('password.email');
+    Route::post('/forgot-password', [PasswordResetLinkController::class, 'store'])->name('password.email')->middleware('throttle:5,1');
 
     Route::get('/reset-password/{token}', [NewPasswordController::class, 'create'])->name('password.reset');
-    Route::post('/reset-password', [NewPasswordController::class, 'store'])->name('password.store');
+    Route::post('/reset-password', [NewPasswordController::class, 'store'])->name('password.store')->middleware('throttle:5,1');
 });
 
 Route::middleware('auth')->group(function () {
@@ -47,8 +47,11 @@ Route::middleware('auth')->group(function () {
         Route::delete('/user-management/{user}', [UserManagementController::class, 'destroy'])->name('user-management.destroy');
         Route::post('/user-management/{user}/reset-password', [UserManagementController::class, 'resetPassword'])->name('user-management.reset-password');
         Route::post('/user-management/{user}/unlock', [UserManagementController::class, 'unlock'])->name('user-management.unlock');
+    });
 
-        // SOP Configuration (System Administrator only)
+    // SOP Configuration & Master Data (Supervisor, System Administrator, Super Admin)
+    Route::middleware('role:Supervisor,System Administrator,Super Admin')->group(function () {
+        // SOP Configuration
         Route::get('/sop-config', [SopConfigController::class, 'index'])->name('sop-config.index');
         Route::put('/sop-config', [SopConfigController::class, 'update'])->name('sop-config.update');
 
@@ -94,6 +97,7 @@ Route::middleware('auth')->group(function () {
     Route::middleware('role:Supervisor,Manager,System Administrator,Super Admin')->group(function () {
         Route::get('/task-approval', [TaskApprovalController::class, 'index'])->name('task-approval.index');
         Route::post('/task-approval/{batch}/approve', [TaskApprovalController::class, 'approve'])->name('task-approval.approve');
+        Route::post('/task-approval/{batch}/return', [TaskApprovalController::class, 'return'])->name('task-approval.return');
         Route::post('/task-approval/{batch}/reject', [TaskApprovalController::class, 'reject'])->name('task-approval.reject');
     });
 

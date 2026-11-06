@@ -54,9 +54,9 @@ class BatchFormController extends Controller
     public function edit(Batch $batch, Request $request)
     {
         abort_unless(
-            in_array($batch->status, ['draft', 'rejected', 'reopened'], true),
+            in_array($batch->status, ['draft', 'rejected', 'reopened', 'returned'], true),
             403,
-            'Hanya batch berstatus draft, rejected, atau reopened yang dapat diedit.'
+            'Hanya batch berstatus draft, rejected, reopened, atau returned yang dapat diedit.'
         );
 
         $user = $request->user();
@@ -70,6 +70,7 @@ class BatchFormController extends Controller
 
         $line = ProductionLine::findOrFail($batch->production_line_id);
         $this->loadLineChecklistTree($line);
+        $batch->load(['approvals']);
 
         $products = Product::where('status', 'active')
             ->when($batch->product_id, fn ($q) => $q->orWhere('id', $batch->product_id))
@@ -177,9 +178,9 @@ class BatchFormController extends Controller
     public function update(Request $request, Batch $batch): RedirectResponse
     {
         abort_unless(
-            in_array($batch->status, ['draft', 'rejected', 'reopened'], true),
+            in_array($batch->status, ['draft', 'rejected', 'reopened', 'returned'], true),
             403,
-            'Hanya batch berstatus draft, rejected, atau reopened yang dapat diedit.'
+            'Hanya batch berstatus draft, rejected, reopened, atau returned yang dapat diedit.'
         );
 
         $currentUser = $request->user();
@@ -211,6 +212,7 @@ class BatchFormController extends Controller
         $supervisorUser = User::find($validated['supervisor_id']);
         $managerUser = User::find($validated['manager_id']);
         $isReopened = ($batch->status === 'reopened');
+        $isReturned = ($batch->status === 'returned');
 
         $laporanPenyimpangan = $batch->laporan_penyimpangan ?? 'tidak';
         $penyimpanganItems = $batch->penyimpangan_items ?? [['nomor' => 'N/A', 'status' => 'N/A']];
@@ -246,6 +248,7 @@ class BatchFormController extends Controller
             $managerUser,
             $batch,
             $isReopened,
+            $isReturned,
             $request,
             $laporanPenyimpangan,
             $penyimpanganItems,
@@ -254,8 +257,8 @@ class BatchFormController extends Controller
             $spvNote
         ) {
             $statusToSet = match ($validated['action']) {
-                'submit' => ($isReopened ? 'waiting_manager' : 'submitted'),
-                default => ($isReopened ? 'reopened' : 'draft'),
+                'submit' => ($isReopened ? 'released' : 'submitted'),
+                default => ($isReopened ? 'reopened' : ($isReturned ? 'returned' : 'draft')),
             };
 
             $sopNumber = $batch->sop_number;
@@ -282,7 +285,7 @@ class BatchFormController extends Controller
                 'manager_id' => $validated['manager_id'],
                 'manager_name' => $managerUser?->name,
                 'creator_name' => $batch->creator_name ?? $currentUser?->name,
-                'keterangan' => $validated['keterangan'] ?? $batch->keterangan ?? null,
+                'keterangan' => ($isReopened && $validated['action'] === 'submit') ? $spvNote : ($validated['keterangan'] ?? $batch->keterangan ?? null),
                 'batch_validasi' => $validated['batch_validasi'] ?? null,
                 'laporan_validasi' => $valReport['laporan'],
                 'nomor_laporan_validasi' => $valReport['nomor'],
@@ -291,6 +294,7 @@ class BatchFormController extends Controller
                 'change_control' => $changeControl,
                 'change_control_items' => $changeControlItems,
                 'status' => $statusToSet,
+                'released_at' => $statusToSet === 'released' ? ($batch->released_at ?? now()) : $batch->released_at,
             ]);
 
             $this->saveEvaluationAnswers($batch, $validated['answers'] ?? [], $validated['notes'] ?? []);
@@ -316,27 +320,15 @@ class BatchFormController extends Controller
                             'created_at' => $now,
                             'updated_at' => $now,
                         ],
-                        [
-                            'batch_id' => $batch->id,
-                            'step' => 'manager',
-                            'order_no' => $maxOrder + 2,
-                            'user_id' => $validated['manager_id'],
-                            'user_name' => $managerUser?->name,
-                            'status' => 'pending',
-                            'note' => null,
-                            'acted_at' => null,
-                            'created_at' => $now,
-                            'updated_at' => $now,
-                        ],
                     ]);
 
                     \App\Models\ActivityLog::create([
                         'user_id' => $currentUser?->id,
-                        'action' => 'revision_submit',
-                        'action_label' => 'Submit Revision',
+                        'action' => 'revision_release',
+                        'action_label' => 'Complete Revision & Release',
                         'target_type' => 'Batch',
                         'target_id' => $batch->id,
-                        'details' => "Batch #{$batch->batch_number} revision submitted by Supervisor {$currentUser?->name} to Manager for approval.",
+                        'details' => "Batch #{$batch->batch_number} revision completed and released by Supervisor {$currentUser?->name}.",
                         'ip_address' => $request->ip(),
                     ]);
 
@@ -344,9 +336,9 @@ class BatchFormController extends Controller
                         try {
                             $managerUser->notify(new \App\Notifications\BatchStatusNotification(
                                 $batch,
-                                "[Action Required] Batch #{$batch->batch_number} - Revision Re-Approval Required",
-                                "Batch #{$batch->batch_number} has been revised by Supervisor {$currentUser?->name} and is now awaiting your re-approval.",
-                                route('task-approval.index')
+                                "Batch #{$batch->batch_number} - Revision Completed & Released",
+                                "Batch #{$batch->batch_number} revision has been completed by Supervisor {$currentUser?->name} and is now Released.",
+                                route('batch-repository.show', $batch->id)
                             ));
                         } catch (\Throwable $e) {
                             \Illuminate\Support\Facades\Log::error('Failed sending notification to manager: ' . $e->getMessage());
@@ -359,8 +351,10 @@ class BatchFormController extends Controller
         });
 
         $message = match(true) {
-            $isReopened && $validated['action'] === 'submit' => 'Revisi batch berhasil disubmit ke Manager untuk approval ulang.',
+            $isReopened && $validated['action'] === 'submit' => 'Revisi batch berhasil diselesaikan dan status batch kembali Released.',
             $isReopened => 'Perubahan draft revisi berhasil disimpan.',
+            $isReturned && $validated['action'] === 'submit' => 'Batch berhasil disubmit kembali ke Supervisor setelah perbaikan.',
+            $isReturned => 'Perubahan batch berhasil disimpan.',
             $validated['action'] === 'submit' => 'Form evaluasi berhasil disubmit ke Supervisor.',
             default => 'Perubahan draft berhasil disimpan.',
         };
@@ -539,6 +533,8 @@ class BatchFormController extends Controller
         $supervisorUser = User::find($validated['supervisor_id']);
         $managerUser = User::find($validated['manager_id']);
 
+        $hasReturned = $batch->approvals()->where('status', 'returned')->exists();
+
         if ($batch->approvals()->doesntExist()) {
             DB::table('batch_approvals')->insert([
                 [
@@ -577,6 +573,57 @@ class BatchFormController extends Controller
                     'created_at' => $now,
                     'updated_at' => $now,
                 ],
+            ]);
+        } elseif ($hasReturned) {
+            $maxOrder = (int) ($batch->approvals()->max('order_no') ?? 3);
+
+            DB::table('batch_approvals')->insert([
+                [
+                    'batch_id' => $batch->id,
+                    'step' => 'admin',
+                    'order_no' => $maxOrder + 1,
+                    'user_id' => $currentUser?->id,
+                    'user_name' => $currentUserName,
+                    'status' => 'approved',
+                    'note' => 'Resubmitted after correction',
+                    'acted_at' => $now,
+                    'created_at' => $now,
+                    'updated_at' => $now,
+                ],
+                [
+                    'batch_id' => $batch->id,
+                    'step' => 'supervisor',
+                    'order_no' => $maxOrder + 2,
+                    'user_id' => $validated['supervisor_id'],
+                    'user_name' => $supervisorUser?->name,
+                    'status' => 'pending',
+                    'note' => null,
+                    'acted_at' => null,
+                    'created_at' => $now,
+                    'updated_at' => $now,
+                ],
+                [
+                    'batch_id' => $batch->id,
+                    'step' => 'manager',
+                    'order_no' => $maxOrder + 3,
+                    'user_id' => $validated['manager_id'],
+                    'user_name' => $managerUser?->name,
+                    'status' => 'pending',
+                    'note' => null,
+                    'acted_at' => null,
+                    'created_at' => $now,
+                    'updated_at' => $now,
+                ],
+            ]);
+
+            \App\Models\ActivityLog::create([
+                'user_id' => $currentUser?->id,
+                'action' => 'resubmit',
+                'action_label' => 'Resubmit Batch',
+                'target_type' => 'Batch',
+                'target_id' => $batch->id,
+                'details' => "Batch #{$batch->batch_number} resubmitted by {$currentUserName} after correction.",
+                'ip_address' => request()->ip(),
             ]);
         } else {
             DB::table('batch_approvals')->where('batch_id', $batch->id)->where('step', 'admin')->update([

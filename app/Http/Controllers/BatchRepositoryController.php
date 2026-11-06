@@ -76,16 +76,27 @@ class BatchRepositoryController extends Controller
             ]);
         }
 
+        $approvalRoundMap = [];
+        $currentRound = 1;
+        $tempRounds = [];
+        foreach ($batch->approvals as $appr) {
+            if (isset($tempRounds[$currentRound][$appr->step])) {
+                $currentRound++;
+            } elseif ($currentRound > 1 && $appr->step === 'admin' && !empty($tempRounds[$currentRound])) {
+                $currentRound++;
+            }
+            $tempRounds[$currentRound][$appr->step] = $appr;
+            $approvalRoundMap[$appr->id] = $currentRound;
+        }
+
         foreach ($batch->approvals as $approval) {
             if ($approval->acted_at) {
-                $roundLabel = '';
-                if ($approval->order_no > 3) {
-                    $revNum = (int) ceil(($approval->order_no - 3) / 2);
-                    $roundLabel = ' (Round ' . ($revNum + 1) . ' / Revisi ' . $revNum . ')';
-                }
+                $rNum = $approvalRoundMap[$approval->id] ?? 1;
+                $roundLabel = $rNum > 1 ? ' (Round ' . $rNum . ')' : '';
                 $actionText = match ($approval->status) {
                     'approved' => 'approved this batch' . $roundLabel,
                     'rejected' => 'rejected this batch' . $roundLabel,
+                    'returned' => 'returned this batch' . $roundLabel,
                     default => 'reviewed this batch' . $roundLabel,
                 };
                 $timeline->push([
@@ -151,12 +162,22 @@ class BatchRepositoryController extends Controller
             $query->where('status', '!=', 'draft');
         }
 
-        $batches = $query->orderByDesc('batch_date')->orderByDesc('id')->get();
+        $maxPdfLimit = 500;
+        $totalCount = (clone $query)->count();
+        $isTruncated = $totalCount > $maxPdfLimit;
+
+        $batches = $query->orderByDesc('batch_date')
+            ->orderByDesc('id')
+            ->limit($maxPdfLimit)
+            ->get();
 
         $pdf = Pdf::loadView('batch-repository.export-pdf', [
             'batches' => $batches,
             'filters' => $filters,
             'generatedAt' => now(),
+            'isTruncated' => $isTruncated,
+            'totalCount' => $totalCount,
+            'maxPdfLimit' => $maxPdfLimit,
         ])->setPaper('a4', 'landscape');
 
         return $pdf->download('batch-repository-'.now()->format('Ymd_His').'.pdf');

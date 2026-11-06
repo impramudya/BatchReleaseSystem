@@ -59,10 +59,14 @@ class AuditTrailController extends Controller
 
     public function exportPdf(Request $request)
     {
-        $logs = $this->buildLogs($request);
+        $maxPdfLimit = 500;
+        $allLogs = $this->buildLogs($request);
+        $totalCount = $allLogs->count();
+        $isTruncated = $totalCount > $maxPdfLimit;
+        $logs = $allLogs->take($maxPdfLimit);
         $filters = $this->filters($request);
 
-        $pdf = Pdf::loadView('audit-trail.pdf', compact('logs', 'filters'))
+        $pdf = Pdf::loadView('audit-trail.pdf', compact('logs', 'filters', 'isTruncated', 'totalCount', 'maxPdfLimit'))
             ->setPaper('a4', 'landscape');
 
         return $pdf->download('audit-trail-' . now()->format('Ymd-His') . '.pdf');

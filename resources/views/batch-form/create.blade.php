@@ -2,8 +2,9 @@
 
 @php
     $isReopened = isset($batch) && $batch->status === 'reopened';
+    $isReturned = isset($batch) && $batch->status === 'returned';
     $pageHeading = isset($batch) 
-        ? ($isReopened ? 'Edit Revision — '.$batch->batch_number : 'Edit Draft — '.$batch->batch_number) 
+        ? ($isReopened ? 'Edit Revision — '.$batch->batch_number : ($isReturned ? 'Edit Returned Batch — '.$batch->batch_number : 'Edit Draft — '.$batch->batch_number)) 
         : 'Finished Product Release Evaluation Form';
 @endphp
 
@@ -37,6 +38,21 @@
         </div>
     @endif
 
+    @if ($isReturned)
+        @php
+            $lastReturnedApproval = $batch->approvals->where('status', 'returned')->sortByDesc('order_no')->first();
+        @endphp
+        <div class="bfm-flash-warning">
+            <div class="bfm-flash-title">
+                <svg viewBox="0 0 20 20" fill="currentColor" style="width: 18px; height: 18px; color: #d97706; flex-shrink: 0;"><path fill-rule="evenodd" d="M8.257 3.099c.765-1.36 2.722-1.36 3.486 0l5.58 9.92c.75 1.334-.213 2.98-1.742 2.98H4.42c-1.53 0-2.493-1.646-1.743-2.98l5.58-9.92zM11 13a1 1 0 11-2 0 1 1 0 012 0zm-1-8a1 1 0 00-1 1v3a1 1 0 002 0V6a1 1 0 00-1-1z" clip-rule="evenodd"/></svg>
+                <span>Batch Returned for Correction ({{ $lastReturnedApproval?->stepLabel() }})</span>
+            </div>
+            @if ($lastReturnedApproval?->note)
+                <p><strong>Reason:</strong> {{ $lastReturnedApproval->note }}</p>
+            @endif
+        </div>
+    @endif
+
     <form action="{{ isset($batch) ? route('batch-form.update', $batch) : route('batch-form.store') }}" method="POST" id="batch-form">
         @csrf
         @if (isset($batch))
@@ -51,7 +67,7 @@
                     <svg class="bfm-icon" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M5 3.5h10v13H5z"/><path d="M7.5 7h5M7.5 10h5M7.5 13h3"/></svg>
                     Form Header &mdash; Batch Information
                 </h3>
-                <span class="{{ $isReopened ? 'bfm-badge-reopened' : 'bfm-badge-draft' }}">{{ $isReopened ? 'Reopened for Revision' : 'Draft' }}</span>
+                <span class="{{ $isReopened || $isReturned ? 'bfm-badge-reopened' : 'bfm-badge-draft' }}">{{ $isReopened ? 'Reopened for Revision' : ($isReturned ? 'Returned for Correction' : 'Draft') }}</span>
             </div>
 
             <div class="bfm-grid">
@@ -346,12 +362,12 @@
             @if ($isReopened)
                 <button type="button" id="btn-trigger-resubmit-modal" onclick="openSpvResubmitModal()" class="bfm-btn-primary">
                     <svg class="bfm-icon" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M3 10l14-6-6 14-2-6-6-2z"/></svg>
-                    Resubmit for Manager Review
+                    Complete Revision & Release
                 </button>
             @else
                 <button type="submit" name="action" value="submit" class="bfm-btn-primary">
                     <svg class="bfm-icon" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M3 10l14-6-6 14-2-6-6-2z"/></svg>
-                    Submit for Supervisor Review
+                    {{ $isReturned ? 'Resubmit to Supervisor' : 'Submit for Supervisor Review' }}
                 </button>
             @endif
         </div>
@@ -361,11 +377,11 @@
             <div class="tap-modal-backdrop" id="spv-resubmit-modal-backdrop" style="display: none; position: fixed; inset: 0; background: rgba(0, 0, 0, 0.65); align-items: center; justify-content: center; z-index: 1000;">
                 <div class="tap-modal" style="background: var(--surface); border: 1px solid var(--border); border-radius: 8px; width: 100%; max-width: 580px; max-height: 90vh; overflow-y: auto; padding: 1.4rem; box-shadow: 0 10px 25px rgba(0, 0, 0, 0.15);">
                     <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.8rem; border-bottom: 1px solid var(--border); padding-bottom: 0.6rem;">
-                        <h4 style="margin: 0; font-size: 1rem; font-weight: 600; color: var(--text-primary);">Review & Resubmit to Manager</h4>
+                        <h4 style="margin: 0; font-size: 1rem; font-weight: 600; color: var(--text-primary);">Review & Complete Revision</h4>
                         <button type="button" id="btn-close-spv-modal" onclick="closeSpvResubmitModal()" style="background: none; border: none; font-size: 1.4rem; cursor: pointer; color: var(--text-secondary);">&times;</button>
                     </div>
                     <p style="margin: 0 0 1rem; font-size: 0.82rem; color: var(--text-secondary); line-height: 1.4;">
-                        Please adjust Deviation Report and Change Control (FUP) as needed before officially submitting this revision to the Manager.
+                        Please adjust Deviation Report, Change Control (FUP), and review data before officially completing this revision and releasing the batch.
                     </p>
 
                     {{-- 1. Laporan Penyimpangan --}}
@@ -473,15 +489,19 @@
                     </div>
 
                     {{-- 3. Catatan Revisi Supervisor --}}
+                    @php
+                        $latestSpvApproval = isset($batch) ? $batch->approvals?->where('step', 'supervisor')->sortByDesc('order_no')->first() : null;
+                        $previousSpvNote = $latestSpvApproval?->note ?? ($batch->keterangan ?? '');
+                    @endphp
                     <div style="margin-bottom: 1.2rem;">
                         <label for="supervisor_note" style="display: block; font-size: 0.8rem; font-weight: 600; color: var(--text-primary); margin-bottom: 0.4rem;">Supervisor Revision Note (Optional)</label>
-                        <textarea id="supervisor_note" name="supervisor_note" rows="3" placeholder="Enter notes regarding this revision for Manager..."
-                            style="width: 100%; box-sizing: border-box; padding: 0.6rem 0.8rem; font-family: inherit; font-size: 0.85rem; border: 1px solid var(--border); border-radius: 6px; background: var(--surface); color: var(--text-primary);"></textarea>
+                        <textarea id="supervisor_note" name="supervisor_note" rows="3" placeholder="Enter notes regarding this revision..."
+                            style="width: 100%; box-sizing: border-box; padding: 0.6rem 0.8rem; font-family: inherit; font-size: 0.85rem; border: 1px solid var(--border); border-radius: 6px; background: var(--surface); color: var(--text-primary);">{{ old('supervisor_note', $previousSpvNote) }}</textarea>
                     </div>
 
                     <div class="tap-modal-actions" style="display: flex; justify-content: flex-end; gap: 0.75rem; margin-top: 1.25rem; padding-top: 1rem; border-top: 1px solid var(--border);">
                         <button type="button" class="bfm-btn-secondary" id="btn-cancel-spv-modal" onclick="closeSpvResubmitModal()">Cancel</button>
-                        <button type="submit" name="action" value="submit" id="btn-confirm-spv-resubmit" class="bfm-btn-primary">Confirm & Submit to Manager</button>
+                        <button type="submit" name="action" value="submit" id="btn-confirm-spv-resubmit" class="bfm-btn-primary">Confirm & Release Batch</button>
                     </div>
                 </div>
             </div>

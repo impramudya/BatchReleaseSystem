@@ -25,9 +25,9 @@
         </div>
         <div class="brp-detail-header-actions">
             <span class="{{ $batch->statusBadgeClass() }}">{{ $batch->statusLabel() }}</span>
-            @if (in_array($batch->status, ['draft', 'rejected'], true) && in_array(optional(auth()->user())->role, ['Admin', 'System Administrator', 'Super Admin'], true))
+            @if (in_array($batch->status, ['draft', 'rejected', 'returned'], true) && in_array(optional(auth()->user())->role, ['Admin', 'System Administrator', 'Super Admin'], true))
                 <a href="{{ route('batch-form.edit', $batch) }}" class="brp-btn-outline" style="border-color: #23522C; color: #23522C;">
-                    {{ $batch->status === 'rejected' ? 'Edit & Resubmit' : 'Edit Draft' }}
+                    {{ in_array($batch->status, ['rejected', 'returned'], true) ? 'Edit & Resubmit' : 'Edit Draft' }}
                 </a>
             @endif
             @if ($batch->status === 'reopened' && (optional(auth()->user())->role === 'Supervisor' || in_array(optional(auth()->user())->role, ['Admin', 'System Administrator', 'Super Admin'], true)))
@@ -246,9 +246,14 @@
             @else
                 @php
                     $rounds = [];
+                    $currentRound = 1;
                     foreach ($batch->approvals as $appr) {
-                        $r = $appr->order_no <= 3 ? 1 : (int) ceil(($appr->order_no - 3) / 2) + 1;
-                        $rounds[$r][$appr->step] = $appr;
+                        if (isset($rounds[$currentRound][$appr->step])) {
+                            $currentRound++;
+                        } elseif ($currentRound > 1 && $appr->step === 'admin' && !empty($rounds[$currentRound])) {
+                            $currentRound++;
+                        }
+                        $rounds[$currentRound][$appr->step] = $appr;
                     }
                 @endphp
 
@@ -260,7 +265,7 @@
                                     @if ($r === 1)
                                         Initial Approval
                                     @else
-                                        Re-Approval (Revision {{ $r - 1 }})
+                                        Re-Approval (Round {{ $r }})
                                     @endif
                                 </span>
                             </div>
@@ -278,6 +283,7 @@
                                         <span class="brp-approval-badge brp-approval-{{ $approval->status }}">
                                             @if ($approval->status === 'approved') Approved
                                             @elseif ($approval->status === 'rejected') Rejected
+                                            @elseif ($approval->status === 'returned') Returned
                                             @else Waiting
                                             @endif
                                         </span>
@@ -310,6 +316,7 @@
                                         <span class="brp-approval-badge brp-approval-{{ $approval->status }}">
                                             @if ($approval->status === 'approved') Approved
                                             @elseif ($approval->status === 'rejected') Rejected
+                                            @elseif ($approval->status === 'returned') Returned
                                             @else Waiting
                                             @endif
                                         </span>
@@ -334,6 +341,7 @@
                                         <span class="brp-approval-badge brp-approval-{{ $approval->status }}">
                                             @if ($approval->status === 'approved') Approved
                                             @elseif ($approval->status === 'rejected') Rejected
+                                            @elseif ($approval->status === 'returned') Returned
                                             @else Waiting
                                             @endif
                                         </span>

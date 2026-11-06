@@ -44,5 +44,11 @@
             @endforelse
         </tbody>
     </table>
+
+    @if (!empty($isTruncated))
+        <p style="font-size: 9px; color: #b91c1c; margin-top: 6px;">
+            * Menampilkan {{ $maxPdfLimit }} dari total {{ $totalCount }} log untuk kestabilan memori sistem. Gunakan filter periode tanggal untuk mempersempit data.
+        </p>
+    @endif
 </body>
 </html>

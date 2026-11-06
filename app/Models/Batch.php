@@ -133,7 +133,7 @@ class Batch extends Model
 
     public function approvalFor(string $step): ?BatchApproval
     {
-        return $this->approvals->firstWhere('step', $step);
+        return $this->approvals->where('step', $step)->sortByDesc('order_no')->first();
     }
 
     /**
@@ -169,6 +169,7 @@ class Batch extends Model
             'submitted' => 'Waiting Supervisor',
             'waiting_manager' => 'Waiting Manager',
             'reopened' => 'Reopened for Revision',
+            'returned' => 'Returned for Correction',
             'released' => 'Released',
             'rejected' => 'Rejected',
             default => ucfirst($this->status),
@@ -180,7 +181,7 @@ class Batch extends Model
         return match ($this->status) {
             'draft' => 'brp-badge brp-badge-draft',
             'submitted', 'waiting_manager' => 'brp-badge brp-badge-waiting',
-            'reopened' => 'brp-badge brp-badge-reopened',
+            'reopened', 'returned' => 'brp-badge brp-badge-reopened',
             'released' => 'brp-badge brp-badge-released',
             'rejected' => 'brp-badge brp-badge-rejected',
             default => 'brp-badge',

@@ -36,10 +36,6 @@
             </div>
 
             <div class="brp-wave-hero-text">
-                <div class="brp-wave-pill">
-                    <span class="brp-wave-dot"></span>
-                    <span>{{ $isFirst ? 'First Login Activation' : 'Password Security' }}</span>
-                </div>
                 <h1 class="brp-wave-title">{{ $isFirst ? 'Account Activation' : 'Change Password' }}</h1>
                 <p class="brp-wave-subtitle">{{ $isFirst ? 'Create your personal password to activate access' : 'Keep your corporate account protected' }}</p>
             </div>

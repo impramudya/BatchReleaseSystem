@@ -26,6 +26,7 @@
             <option value="submitted" {{ ($filters['status'] ?? '') === 'submitted' ? 'selected' : '' }}>Waiting Supervisor</option>
             <option value="waiting_manager" {{ ($filters['status'] ?? '') === 'waiting_manager' ? 'selected' : '' }}>Waiting Manager</option>
             <option value="reopened" {{ ($filters['status'] ?? '') === 'reopened' ? 'selected' : '' }}>Reopened for Revision</option>
+            <option value="returned" {{ ($filters['status'] ?? '') === 'returned' ? 'selected' : '' }}>Returned for Correction</option>
             <option value="released" {{ ($filters['status'] ?? '') === 'released' ? 'selected' : '' }}>Released</option>
             <option value="rejected" {{ ($filters['status'] ?? '') === 'rejected' ? 'selected' : '' }}>Rejected</option>
         </select>

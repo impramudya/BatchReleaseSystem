@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\ActivityLog;
 use App\Models\Product;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -38,7 +39,17 @@ class ProductMasterController extends Controller
             'status' => ['required', Rule::in(['active', 'inactive'])],
         ]);
 
-        Product::create($validated);
+        $product = Product::create($validated);
+
+        ActivityLog::create([
+            'user_id' => $request->user()?->id,
+            'action' => 'create_product',
+            'action_label' => 'Add Product',
+            'target_type' => 'Product',
+            'target_id' => $product->id,
+            'details' => "Added product \"{$product->name}\" (Code: {$product->product_code}, Status: {$product->status})",
+            'ip_address' => $request->ip(),
+        ]);
 
         return redirect()
             ->route('product-master.index')
@@ -62,7 +73,40 @@ class ProductMasterController extends Controller
             'status' => ['required', Rule::in(['active', 'inactive'])],
         ]);
 
+        $old = [
+            'product_code' => $product->product_code,
+            'name' => $product->name,
+            'status' => $product->status,
+            'description' => $product->description,
+        ];
+
         $product->update($validated);
+
+        $changes = [];
+        if ($old['product_code'] !== $product->product_code) {
+            $changes[] = "Code: \"{$old['product_code']}\" → \"{$product->product_code}\"";
+        }
+        if ($old['name'] !== $product->name) {
+            $changes[] = "Name: \"{$old['name']}\" → \"{$product->name}\"";
+        }
+        if ($old['status'] !== $product->status) {
+            $changes[] = "Status: \"{$old['status']}\" → \"{$product->status}\"";
+        }
+        if ($old['description'] !== $product->description) {
+            $changes[] = "Description updated";
+        }
+
+        $detailStr = !empty($changes) ? implode('; ', $changes) : 'No attributes modified';
+
+        ActivityLog::create([
+            'user_id' => $request->user()?->id,
+            'action' => 'edit_product',
+            'action_label' => 'Edit Product',
+            'target_type' => 'Product',
+            'target_id' => $product->id,
+            'details' => "Updated product \"{$old['name']}\": {$detailStr}",
+            'ip_address' => $request->ip(),
+        ]);
 
         return redirect()
             ->route('product-master.index')
@@ -77,7 +121,21 @@ class ProductMasterController extends Controller
                 ->with('error', 'Product cannot be deleted because it is associated with existing batch records.');
         }
 
+        $name = $product->name;
+        $code = $product->product_code;
+        $id = $product->id;
+
         $product->delete();
+
+        ActivityLog::create([
+            'user_id' => request()->user()?->id,
+            'action' => 'delete_product',
+            'action_label' => 'Delete Product',
+            'target_type' => 'Product',
+            'target_id' => $id,
+            'details' => "Deleted product \"{$name}\" (Code: {$code})",
+            'ip_address' => request()->ip(),
+        ]);
 
         return redirect()
             ->route('product-master.index')

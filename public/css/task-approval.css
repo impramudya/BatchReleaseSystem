@@ -218,6 +218,26 @@ html.dark .tap-btn-outline:hover {
     background: #b91c1c;
     border-color: #b91c1c;
 }
+.tap-btn-return {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 6px;
+    padding: 0.45rem 0.85rem;
+    font-family: "Poppins", sans-serif;
+    font-size: 0.78rem;
+    font-weight: 600;
+    cursor: pointer;
+    text-decoration: none !important;
+    background: #d97706;
+    border: 1px solid #d97706;
+    color: #ffffff;
+    transition: background 0.15s ease, border-color 0.15s ease;
+}
+.tap-btn-return:hover {
+    background: #b45309;
+    border-color: #b45309;
+}
 
 /* ---------- Modal ---------- */
 .tap-modal-backdrop {

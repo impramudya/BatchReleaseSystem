@@ -97,6 +97,13 @@
                                         data-step="{{ $batch->status === 'submitted' ? 'supervisor' : 'manager' }}">
                                         Approve
                                     </button>
+                                    <button type="button" class="tap-btn-return"
+                                        data-action="return"
+                                        data-url="{{ route('task-approval.return', $batch) }}"
+                                        data-batch="{{ $batch->batch_number }}"
+                                        data-step="{{ $batch->status === 'submitted' ? 'supervisor' : 'manager' }}">
+                                        Return
+                                    </button>
                                     <button type="button" class="tap-btn-reject"
                                         data-action="reject"
                                         data-url="{{ route('task-approval.reject', $batch) }}"

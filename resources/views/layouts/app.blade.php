@@ -38,9 +38,10 @@
     $canSeeBuatForm = $isSuperAdmin || $isAdmin;
     $canSeeBatchRepository = $isSuperAdmin || $isAdmin || $isSupervisor || $isManager;
     $canSeeTaskApproval = $isSuperAdmin || $isSupervisor || $isManager;
-    $canSeeMasterData = $isSuperAdmin;
+    $canSeeMasterData = $isSuperAdmin || $isSupervisor;
     $canSeeAuditTrail = $isSuperAdmin || $isAdmin || $isSupervisor || $isManager;
     $canSeeUserManagement = $isSuperAdmin;
+    $canSeeSopConfig = $isSuperAdmin || $isSupervisor;
     @endphp
 
     {{-- SIDEBAR --}}
@@ -190,7 +191,7 @@
             </div>
             @endif
 
-            @if ($canSeeAuditTrail || $canSeeUserManagement)
+            @if ($canSeeAuditTrail || $canSeeUserManagement || $canSeeSopConfig)
             <div class="brp-nav-group">
                 <p class="brp-nav-label">System</p>
 
@@ -214,7 +215,7 @@
                 </a>
                 @endif
 
-                @if ($isSuperAdmin)
+                @if ($canSeeSopConfig)
                 <a href="{{ route('sop-config.index') }}" class="brp-nav-link {{ request()->routeIs('sop-config.*') ? 'is-active' : '' }}">
                     <svg class="brp-icon" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5">
                         <path d="M4 3.5h9l3 3v10H4z"/>
