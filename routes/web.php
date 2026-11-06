@@ -101,10 +101,13 @@ Route::middleware('auth')->group(function () {
         Route::post('/task-approval/{batch}/reject', [TaskApprovalController::class, 'reject'])->name('task-approval.reject');
     });
 
-    // Audit Trail (Restricted to Supervisory, Managerial & Administrative roles)
-    Route::middleware('role:Supervisor,Manager,System Administrator,Super Admin')->group(function () {
+    // Audit Trail: Admin can view only; Export is restricted to SPV, Manager, and System Administrator / Super Admin
+    Route::middleware('role:Admin,Supervisor,Manager,System Administrator,Super Admin')->group(function () {
         Route::get('/audit-trail', [AuditTrailController::class, 'index'])
             ->name('audit-trail.index');
+    });
+
+    Route::middleware('role:Supervisor,Manager,System Administrator,Super Admin')->group(function () {
         Route::get('/audit-trail/export/excel', [AuditTrailController::class, 'exportExcel'])
             ->name('audit-trail.export-excel');
         Route::get('/audit-trail/export/pdf', [AuditTrailController::class, 'exportPdf'])

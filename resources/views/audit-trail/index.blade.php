@@ -13,10 +13,12 @@
     <div class="brp-card">
         <div class="brp-card-header">
             <h3>Audit Trail</h3>
+            @if (in_array(optional(auth()->user())->role, ['Supervisor', 'Manager', 'System Administrator', 'Super Admin'], true))
             <div class="brp-header-actions">
                 <a href="{{ route('audit-trail.export-excel', request()->query()) }}" class="brp-btn-outline">Export Excel</a>
                 <a href="{{ route('audit-trail.export-pdf', request()->query()) }}" class="brp-btn-outline">Export PDF</a>
             </div>
+            @endif
         </div>
 
         <form method="GET" action="{{ route('audit-trail.index') }}" class="brp-filter-bar" id="audit-filter-form">

@@ -35,14 +35,6 @@
                     Edit Revision
                 </a>
             @endif
-            @if ($batch->status === 'waiting_manager' && (optional(auth()->user())->role === 'Manager' || in_array(optional(auth()->user())->role, ['Admin', 'System Administrator', 'Super Admin'], true)) && ($batch->manager_id == auth()->id() || in_array(optional(auth()->user())->role, ['Admin', 'System Administrator', 'Super Admin'], true)))
-                <form action="{{ route('task-approval.approve', $batch) }}" method="POST" style="display:inline;" onsubmit="return confirm('Approve and officially release this batch?');">
-                    @csrf
-                    <button type="submit" class="brp-btn-primary" style="cursor: pointer; background: #23522C; border-color: #23522C;">
-                        Approve & Release
-                    </button>
-                </form>
-            @endif
             @if ($batch->status === 'released' && in_array(optional(auth()->user())->role, ['Manager', 'System Administrator', 'Super Admin'], true))
                 <button type="button" class="brp-btn-outline" id="btn-open-reopen-modal" onclick="var m=document.getElementById('modal-reopen-batch'); if(m) m.style.display='flex';" style="border-color: #d97706; color: #d97706; font-weight: 600; cursor: pointer;">
                     <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" style="width:14px;height:14px;display:inline-block;vertical-align:middle;margin-right:4px;">

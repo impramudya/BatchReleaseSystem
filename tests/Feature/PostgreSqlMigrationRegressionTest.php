@@ -285,14 +285,21 @@ class PostgreSqlMigrationRegressionTest extends TestCase
         $admin = User::where('role', 'Admin')->first();
 
         if ($admin) {
-            // Admin role should be denied from /audit-trail (only SPV, Manager, System Admin allowed)
+            // Admin role is allowed to view audit trail (read-only)
             $response = $this->actingAs($admin)->get(route('audit-trail.index'));
-            $response->assertStatus(403);
+            $response->assertStatus(200);
+
+            // Admin is denied from exporting audit trail
+            $responseExcel = $this->actingAs($admin)->get(route('audit-trail.export-excel'));
+            $responseExcel->assertStatus(403);
+
+            $responsePdf = $this->actingAs($admin)->get(route('audit-trail.export-pdf'));
+            $responsePdf->assertStatus(403);
         }
 
         $supervisor = User::where('role', 'Supervisor')->first();
         if ($supervisor) {
-            // Supervisor should be allowed
+            // Supervisor is allowed to view and export
             $response = $this->actingAs($supervisor)->get(route('audit-trail.index'));
             $response->assertStatus(200);
         }
