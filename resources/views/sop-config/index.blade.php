@@ -9,15 +9,10 @@
 
 @section('content')
 
-    @if (session('status'))
-        <div class="sop-alert-success">
-            <svg class="brp-icon" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" width="18" height="18">
-                <circle cx="10" cy="10" r="8"/>
-                <path d="M6.5 10l2.5 2.5 4.5-5"/>
-            </svg>
-            <span>{{ session('status') }}</span>
-        </div>
-    @endif
+    <div id="sop-toast" class="sop-toast">
+        <svg id="sop-toast-icon" class="brp-icon" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" width="18" height="18"></svg>
+        <span id="sop-toast-text"></span>
+    </div>
 
     <div class="sop-config-card">
         <div class="sop-config-header">
@@ -98,5 +93,38 @@
             el.textContent = val.trim() || '—';
         }
     }
+
+    (function () {
+        function showToast(message, type) {
+            const toast = document.getElementById("sop-toast");
+            const text = document.getElementById("sop-toast-text");
+            const icon = document.getElementById("sop-toast-icon");
+            if (!toast || !text || !icon) return;
+
+            text.textContent = message;
+            toast.className = "sop-toast " + type;
+            icon.innerHTML =
+                type === "success"
+                    ? '<path d="M4 10.5l4 4 8-9"/>'
+                    : '<path d="M6 6l8 8M14 6l-8 8"/>';
+            setTimeout(function () {
+                toast.classList.add("show");
+            }, 50);
+            setTimeout(function () {
+                toast.classList.remove("show");
+            }, 3500);
+        }
+
+        const flash = {
+            status: @json(session('status')),
+            error: @json(session('error'))
+        };
+
+        if (flash.status) {
+            showToast(flash.status, "success");
+        } else if (flash.error) {
+            showToast(flash.error, "error");
+        }
+    })();
 </script>
 @endpush

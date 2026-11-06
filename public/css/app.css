@@ -1126,7 +1126,8 @@ a.brp-pager-link:hover {
 .um-modal-overlay:not(.show),
 .pm-modal-overlay:not(.show),
 .tap-modal-backdrop:not(.open),
-.ccfg-modal-overlay:not(.is-open) {
+.ccfg-modal-overlay:not(.is-open),
+.sop-toast:not(.show) {
     display: none !important;
 }
 
