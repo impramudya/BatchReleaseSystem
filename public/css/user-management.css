@@ -539,8 +539,8 @@ html.dark .um-modal {
     transition: background 0.15s ease, color 0.15s ease;
 }
 .um-modal-icon.unlock {
-    background: #dcfce7;
-    color: #16a34a;
+    background: #EBF2EC;
+    color: #23522C;
 }
 .um-modal-icon.reset {
     background: #e0f2fe;
@@ -551,8 +551,8 @@ html.dark .um-modal {
     color: #dc2626;
 }
 html.dark .um-modal-icon.unlock {
-    background: rgba(22, 163, 74, 0.2);
-    color: #4ade80;
+    background: rgba(35, 82, 44, 0.25);
+    color: #86efac;
 }
 html.dark .um-modal-icon.reset {
     background: rgba(2, 132, 199, 0.2);
@@ -628,11 +628,11 @@ html.dark .um-modal-cancel:hover {
     background: #b91c1c;
 }
 .um-modal-confirm.unlock {
-    background: #16a34a;
+    background: #23522C;
     color: #fff;
 }
 .um-modal-confirm.unlock:hover {
-    background: #15803d;
+    background: #1A3E21;
 }
 .um-modal-confirm.reset {
     background: #0284c7;

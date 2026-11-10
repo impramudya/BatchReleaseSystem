@@ -285,6 +285,7 @@ class PostgreSqlMigrationRegressionTest extends TestCase
         $admin = User::where('role', 'Admin')->first();
 
         if ($admin) {
+            $admin->update(['password_changed_at' => now(), 'status' => 'active', 'locked_at' => null]);
             // Admin role is allowed to view audit trail (read-only)
             $response = $this->actingAs($admin)->get(route('audit-trail.index'));
             $response->assertStatus(200);
@@ -299,6 +300,7 @@ class PostgreSqlMigrationRegressionTest extends TestCase
 
         $supervisor = User::where('role', 'Supervisor')->first();
         if ($supervisor) {
+            $supervisor->update(['password_changed_at' => now(), 'status' => 'active', 'locked_at' => null]);
             // Supervisor is allowed to view and export
             $response = $this->actingAs($supervisor)->get(route('audit-trail.index'));
             $response->assertStatus(200);

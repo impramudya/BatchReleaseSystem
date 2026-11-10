@@ -82,7 +82,7 @@ class AuditTrailController extends Controller
         ];
     }
 
-    private function applyLogFilters($query, array $filters, string $dateCol = 'created_at', string $userCol = 'user_id')
+    private function applyLogFilters($query, array $filters, string $dateCol = 'created_at', string $userCol = 'user_id', int $limit = 1000)
     {
         $hasDateFilter = !empty($filters['dateFrom']) || !empty($filters['dateTo']);
 
@@ -92,6 +92,8 @@ class AuditTrailController extends Controller
 
         if (!$hasDateFilter && empty($filters['userId'])) {
             $query->latest($dateCol)->limit(500);
+        } else {
+            $query->latest($dateCol)->limit($limit);
         }
 
         return $query;

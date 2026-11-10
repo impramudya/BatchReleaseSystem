@@ -94,6 +94,33 @@ class UserManagementController extends Controller
             'password' => ['nullable', 'string', 'confirmed', Password::defaults()],
         ]);
 
+        // Self-protection: Cannot deactivate self or change own role
+        if ($user->id === Auth::id()) {
+            if (($validated['status'] ?? $user->status) === 'inactive') {
+                return back()->withInput()->withErrors([
+                    'status' => 'You cannot deactivate your own account.',
+                ]);
+            }
+            if ($validated['role'] !== $user->role) {
+                return back()->withInput()->withErrors([
+                    'role' => 'You cannot change your own role.',
+                ]);
+            }
+        }
+
+        // Last Admin Standing: Cannot deactivate the last active System Administrator
+        if ($user->role === 'System Administrator' && ($validated['status'] ?? $user->status) === 'inactive') {
+            $otherActiveAdmins = User::where('role', 'System Administrator')
+                ->where('status', 'active')
+                ->where('id', '!=', $user->id)
+                ->count();
+            if ($otherActiveAdmins === 0) {
+                return back()->withInput()->withErrors([
+                    'status' => 'Cannot deactivate the last active System Administrator.',
+                ]);
+            }
+        }
+
         $old = [
             'name'    => $user->name,
             'nik'     => $user->nik,
@@ -220,6 +247,18 @@ class UserManagementController extends Controller
             return redirect()
                 ->route('user-management.index')
                 ->with('error', 'You cannot delete your own account.');
+        }
+
+        if ($user->role === 'System Administrator') {
+            $otherActiveAdmins = User::where('role', 'System Administrator')
+                ->where('status', 'active')
+                ->where('id', '!=', $user->id)
+                ->count();
+            if ($otherActiveAdmins === 0) {
+                return redirect()
+                    ->route('user-management.index')
+                    ->with('error', 'Cannot delete the last active System Administrator.');
+            }
         }
 
         $hasBatches = \App\Models\Batch::where('created_by', $user->id)

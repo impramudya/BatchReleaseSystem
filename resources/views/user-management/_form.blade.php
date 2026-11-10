@@ -8,13 +8,21 @@
 
     <div class="um-field">
         <label for="role">Role</label>
-        <select id="role" name="role" required>
-            @php $selectedRole = old('role', $user->role ?? ''); @endphp
-            <option value="" disabled {{ $selectedRole === '' ? 'selected' : '' }}>Select Role</option>
-            @foreach (['Admin', 'System Administrator', 'Supervisor', 'Manager'] as $roleOption)
-            <option value="{{ $roleOption }}" {{ $selectedRole === $roleOption ? 'selected' : '' }}>{{ $roleOption }}</option>
-            @endforeach
-        </select>
+        @if(isset($user) && $user->id === auth()->id())
+            <input type="hidden" name="role" value="{{ $user->role }}">
+            <select id="role" disabled style="background: var(--surface-hover, #f1f5f9); cursor: not-allowed; opacity: 0.85;">
+                <option value="{{ $user->role }}" selected>{{ $user->role }} (Your Account)</option>
+            </select>
+            <span class="hint" style="display:block; margin-top:4px; font-size:0.75rem; color:var(--text-secondary);">You cannot change your own role.</span>
+        @else
+            <select id="role" name="role" required>
+                @php $selectedRole = old('role', $user->role ?? ''); @endphp
+                <option value="" disabled {{ $selectedRole === '' ? 'selected' : '' }}>Select Role</option>
+                @foreach (['Admin', 'System Administrator', 'Supervisor', 'Manager'] as $roleOption)
+                <option value="{{ $roleOption }}" {{ $selectedRole === $roleOption ? 'selected' : '' }}>{{ $roleOption }}</option>
+                @endforeach
+            </select>
+        @endif
         @error('role') <p class="um-error">{{ $message }}</p> @enderror
     </div>
 </div>
@@ -58,9 +66,18 @@
 
 <div class="um-field">
     <label for="status">Account Status</label>
-    <select id="status" name="status">
-        @php $selectedStatus = old('status', $user->status ?? 'active'); @endphp
-        <option value="active" {{ $selectedStatus === 'active' ? 'selected' : '' }}>Active</option>
-        <option value="inactive" {{ $selectedStatus === 'inactive' ? 'selected' : '' }}>Inactive</option>
-    </select>
+    @if(isset($user) && $user->id === auth()->id())
+        <input type="hidden" name="status" value="active">
+        <select id="status" disabled style="background: var(--surface-hover, #f1f5f9); cursor: not-allowed; opacity: 0.85;">
+            <option value="active" selected>Active (Current Session)</option>
+        </select>
+        <span class="hint" style="display:block; margin-top:4px; font-size:0.75rem; color:var(--text-secondary);">You cannot deactivate your own account.</span>
+    @else
+        <select id="status" name="status">
+            @php $selectedStatus = old('status', $user->status ?? 'active'); @endphp
+            <option value="active" {{ $selectedStatus === 'active' ? 'selected' : '' }}>Active</option>
+            <option value="inactive" {{ $selectedStatus === 'inactive' ? 'selected' : '' }}>Inactive</option>
+        </select>
+    @endif
+    @error('status') <p class="um-error">{{ $message }}</p> @enderror
 </div>

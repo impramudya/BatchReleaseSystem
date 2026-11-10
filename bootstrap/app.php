@@ -20,5 +20,14 @@ return Application::configure(basePath: dirname(__DIR__))
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions) {
-        //
+        $exceptions->render(function (\Illuminate\Http\Exceptions\ThrottleRequestsException $e, \Illuminate\Http\Request $request) {
+            if (! $request->expectsJson() && ($request->is('login') || $request->is('forgot-password') || $request->is('reset-password'))) {
+                $seconds = $e->getHeaders()['Retry-After'] ?? 60;
+                return back()
+                    ->withErrors([
+                        'email' => __('Too many attempts. Please try again in :seconds seconds.', ['seconds' => $seconds]),
+                    ])
+                    ->withInput($request->only('email'));
+            }
+        });
     })->create();

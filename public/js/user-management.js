@@ -84,7 +84,7 @@
                 );
             },
             confirmText: "Reset Password",
-            variant: "unlock",
+            variant: "reset",
             iconSvg:
                 '<circle cx="7" cy="13" r="3"/><path d="M9.2 10.8L15.5 4.5M13.5 6.5l2 2M15.5 4.5l2 2"/>',
         },

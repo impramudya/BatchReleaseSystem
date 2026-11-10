@@ -67,6 +67,9 @@
                     <tr>
                         <td>
                             <span class="um-name">{{ $user->name }}</span>
+                            @if($user->id === auth()->id())
+                                <span style="font-size: 0.68rem; font-weight: 600; padding: 2px 6px; border-radius: 4px; background: #EBF2EC; color: #23522C; margin-left: 4px; vertical-align: middle;">You</span>
+                            @endif
                         </td>
                         <td><span style="font-family: monospace; font-size: 0.82rem; font-weight: 500;">{{ $user->nik ?? '—' }}</span></td>
                         <td class="um-email">{{ $user->initial ?? '—' }}</td>
@@ -100,6 +103,7 @@
                                         <svg class="brp-icon" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="7" cy="13" r="3"/><path d="M9.2 10.8L15.5 4.5M13.5 6.5l2 2M15.5 4.5l2 2"/></svg>
                                     </button>
                                 </form>
+                                @if($user->id !== auth()->id())
                                 <form action="{{ route('user-management.destroy', $user->id) }}" method="POST" class="um-action-form" data-type="delete" data-name="{{ $user->name }}">
                                     @csrf
                                     @method('DELETE')
@@ -107,6 +111,7 @@
                                         <svg class="brp-icon" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M4.5 6h11M8 6V4.5h4V6M6 6l.6 9.5h6.8L14 6"/></svg>
                                     </button>
                                 </form>
+                                @endif
                             </div>
                         </td>
                     </tr>
