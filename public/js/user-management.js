@@ -36,6 +36,8 @@
 
     // Ambil data flash dari Blade (di-set via window.umFlash di view)
     const flash = window.umFlash || {};
+    window.umFlash = null;
+    try { delete window.umFlash; } catch (e) {}
 
     if (flash.status) {
         showToast(flash.status, "success");

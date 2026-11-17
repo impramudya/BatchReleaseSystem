@@ -133,6 +133,6 @@
             validationError: @json(isset($errors) && $errors->any() ? $errors->first() : null),
         };
     </script>
-    <script src="{{ asset('js/user-management.js') }}?v={{ time() }}"></script>
+    <script src="{{ asset('js/user-management.js') }}?v={{ filemtime(public_path('js/user-management.js')) }}"></script>
 
 @endsection

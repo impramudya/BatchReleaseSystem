@@ -34,6 +34,8 @@
 
     // Ambil data flash dari Blade (di-set via window.pmFlash di view)
     const flash = window.pmFlash || {};
+    window.pmFlash = null;
+    try { delete window.pmFlash; } catch (e) {}
 
     if (flash.status) {
         showToast(flash.status, "success");

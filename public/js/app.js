@@ -240,6 +240,7 @@ bindNavToggles();
 
         try {
             const response = await fetch(url, {
+                cache: "no-store",
                 headers: {
                     "X-BRP-Navigation": "1",
                     "X-Requested-With": "XMLHttpRequest"

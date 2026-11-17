@@ -36,6 +36,11 @@ class SecurityHeaders
             "form-action 'self';"
         );
 
+        // Cache Control: Prevent browser from caching sensitive authenticated pages & stale PJAX state
+        $response->headers->set('Cache-Control', 'no-store, no-cache, must-revalidate, max-age=0');
+        $response->headers->set('Pragma', 'no-cache');
+        $response->headers->set('Expires', '0');
+
         // Strict-Transport-Security (HSTS) when on HTTPS
         if ($request->isSecure() || $request->header('X-Forwarded-Proto') === 'https') {
             $response->headers->set('Strict-Transport-Security', 'max-age=31536000; includeSubDomains');
