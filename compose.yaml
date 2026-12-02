@@ -9,6 +9,7 @@ services:
       DB_CONNECTION: pgsql
       DB_HOST: db
       DB_PORT: 5432
+      DEFAULT_RESET_PASSWORD: ${DEFAULT_RESET_PASSWORD:?Set DEFAULT_RESET_PASSWORD in .env}
     volumes:
       - storage_app:/var/www/html/storage/app
       - storage_logs:/var/www/html/storage/logs
