@@ -82,7 +82,7 @@
                 return (
                     "Reset password for <strong>" +
                     name +
-                    "</strong> to temporary password: <strong>Password@123</strong>. User will be required to change it on login."
+                    "</strong> to the configured default temporary password? User will be required to change it on login."
                 );
             },
             confirmText: "Reset Password",

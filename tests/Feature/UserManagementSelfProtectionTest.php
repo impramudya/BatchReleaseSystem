@@ -69,4 +69,36 @@ class UserManagementSelfProtectionTest extends TestCase
         $response->assertSessionHas('error');
         $this->assertDatabaseHas('users', ['id' => $admin->id]);
     }
+
+    public function test_reset_password_uses_configured_default_password(): void
+    {
+        config(['auth.default_reset_password' => 'Welcome@123']);
+
+        $admin = User::where('role', 'System Administrator')->first();
+        $target = User::where('id', '!=', $admin->id)->first();
+        $this->assertNotNull($admin);
+        $this->assertNotNull($target);
+
+        $response = $this->actingAs($admin)->post(route('user-management.reset-password', $target->id));
+
+        $response->assertSessionHas('status', "Password for {$target->name} successfully reset to: Welcome@123");
+        $target->refresh();
+        $this->assertNull($target->password_changed_at);
+        $this->assertTrue(\Illuminate\Support\Facades\Hash::check('Welcome@123', $target->password));
+    }
+
+    public function test_reset_password_fails_when_default_password_not_configured(): void
+    {
+        config(['auth.default_reset_password' => null]);
+
+        $admin = User::where('role', 'System Administrator')->first();
+        $target = User::where('id', '!=', $admin->id)->first();
+        $originalHash = $target->password;
+
+        $response = $this->actingAs($admin)->post(route('user-management.reset-password', $target->id));
+
+        $response->assertSessionHas('error');
+        $target->refresh();
+        $this->assertSame($originalHash, $target->password);
+    }
 }

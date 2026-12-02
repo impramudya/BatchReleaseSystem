@@ -114,4 +114,6 @@ return [
 
     'password_timeout' => env('AUTH_PASSWORD_TIMEOUT', 10800),
 
+    'default_reset_password' => env('DEFAULT_RESET_PASSWORD'),
+
 ];

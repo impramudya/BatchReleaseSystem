@@ -298,7 +298,12 @@ class UserManagementController extends Controller
 
     public function resetPassword(User $user)
     {
-        $temporaryPassword = 'Password@123';
+        $temporaryPassword = (string) config('auth.default_reset_password');
+        if ($temporaryPassword === '') {
+            return redirect()
+                ->route('user-management.index')
+                ->with('error', 'Default reset password is not configured.');
+        }
 
         $user->update([
             'password' => Hash::make($temporaryPassword),
