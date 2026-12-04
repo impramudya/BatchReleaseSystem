@@ -186,8 +186,8 @@
     margin-top: 1.25rem;
 }
 
-/* Layar besar tapi belum ultra-wide: 3 kolom biar gak terlalu pipih */
-@media (max-width: 1300px) {
+/* Layar menengah/tablet: 3 kolom biar gak terlalu pipih */
+@media (max-width: 1080px) {
     .brp-stat-grid {
         grid-template-columns: repeat(3, 1fr);
     }
@@ -210,7 +210,7 @@
 .brp-stat-card {
     border-radius: 8px;
     padding: 1.1rem 1.2rem 1.25rem;
-    min-height: 126px;
+    min-height: 7.875rem;
     display: flex;
     flex-direction: column;
     justify-content: space-between;

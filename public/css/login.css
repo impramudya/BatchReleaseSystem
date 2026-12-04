@@ -452,6 +452,52 @@ body.brp-wave-body::before {
 /* ==========================================================================
    Responsive Adaptations
    ========================================================================== */
+@media (max-width: 1536px), (max-height: 860px) {
+    body.brp-wave-body {
+        padding: 1.5rem 1.25rem;
+    }
+    .brp-wave-canvas {
+        max-width: 860px;
+        min-height: 510px;
+        border-radius: 22px;
+    }
+    .brp-wave-left {
+        padding: 2.25rem 2rem;
+    }
+    .brp-wave-contour {
+        width: 72px;
+    }
+    .brp-wave-brand-logo {
+        height: 36px;
+    }
+    .brp-wave-title {
+        font-size: 1.8rem;
+    }
+    .brp-wave-subtitle {
+        font-size: 0.85rem;
+    }
+    .brp-wave-right {
+        padding: 2.5rem 3rem;
+    }
+    .brp-wave-form-wrap {
+        max-width: 330px;
+    }
+    .brp-wave-form-header {
+        margin-bottom: 1.5rem;
+    }
+    .brp-wave-form-title {
+        font-size: 1.55rem;
+    }
+    .brp-outline-input {
+        height: 44px;
+        font-size: 0.88rem;
+    }
+    .brp-btn-masuk {
+        height: 42px;
+        font-size: 0.86rem;
+    }
+}
+
 @media (max-width: 900px) {
     .brp-wave-canvas {
         grid-template-columns: 1fr;
